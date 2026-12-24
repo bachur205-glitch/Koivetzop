@@ -114,6 +114,7 @@ body{margin:0}[hidden]{display:none!important}
     <label for="sDvar">דבר מלכות</label><textarea id="sDvar" dir="rtl" class="short"></textarea>
     <label for="sPsicha">פתח דבר</label><textarea id="sPsicha" dir="rtl" class="short"></textarea>
     <label for="sMembers">שמות חברי המערכת (one per line)</label><textarea id="sMembers" dir="rtl" class="short"></textarea>
+    <label for="sAdd">הוספות</label><textarea id="sAdd" dir="rtl" class="short"></textarea>
     <label for="sDed">הקדשות (one per line)</label><textarea id="sDed" dir="rtl" class="short"></textarea>
     <label for="dedFile">Or upload the הקדשות as a Word (.docx) or PDF file</label><input id="dedFile" type="file" accept=".docx,.pdf">
     <div class="row" id="dedHas" hidden><span id="dedThumbs" class="row" style="margin:0"></span><button type="button" id="dedDel" class="danger">Remove PDF pages</button></div>
@@ -203,7 +204,7 @@ async function paginate(D) {
 
   // front and back sections have no page number; every he'ora starts on a new page
   const section = x => {
-    turn = () => newPage(0); noteNo = 0; turn(); main.append(frame(x.name));
+    turn = () => newPage(0); noteNo = 0; turn(); if (!x.bare) main.append(frame(x.name));
     for (const tokens of x.paras) paragraph(tokens, x.center ? "mid" : "");
   };
   D.front.forEach(section);
@@ -264,7 +265,7 @@ function buildBook(s, list) {
   const split = (text, every) => String(text || "").replace(/\r/g, "").split(every ? /\n/ : /\n\s*\n/).filter(p => p.trim()).map(tokenize);
   const matter = (name, text, lines) => ({name, center: lines, paras: split(text, lines)});
   const front = [matter("דבר מלכות", s.dvar), matter("פתח דבר", s.psicha), matter("חברי המערכת", s.members, true)].filter(x => x.paras.length);
-  const tail = [matter("הקדשות", s.dedications, true)].filter(x => x.paras.length);
+  const tail = [matter("הוספות", s.hosafos), {...matter("הקדשות", s.dedications, true), bare: true}].filter(x => x.paras.length);
   const art = v => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v || "") ? v : "";
   const cover = art(s.coverImg) ? `<div class="page cover art"><img src="${art(s.coverImg)}"></div>`
     : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
@@ -320,7 +321,7 @@ const NEWCAT = "תורת כ\"ק אד\"ש";
 // the section was renamed: show older entries under the new name
 const renamed = o => ({...o, ...(o.cat === "תורת רבינו" ? {cat: NEWCAT} : {}), ...(o.cats ? {cats: o.cats.map(c => c === "תורת רבינו" ? NEWCAT : c)} : {})});
 const DEF = {title:"קובץ הערות וביאורים", place:"", issue:"", date:"", paper:"letter",
-  dvar:"", psicha:"", members:"", dedications:"", backText:"",
+  dvar:"", psicha:"", members:"", dedications:"", hosafos:"", backText:"",
   cats:["גאולה ומשיח",NEWCAT,"נגלה","חסידות","הלכה ומנהג","שונות"]};
 let db = null, uid = null, editor = false;
 const canWrite = true;
@@ -344,7 +345,7 @@ function fillCats(keep) {
   if (cats.includes(cur)) $("fCat").value = cur;
 }
 const sKeys = {sTitle:"title", sPlace:"place", sIssue:"issue", sDate:"date", sPaper:"paper",
-  sBackText:"backText", sDvar:"dvar", sPsicha:"psicha", sMembers:"members", sDed:"dedications"};
+  sBackText:"backText", sDvar:"dvar", sPsicha:"psicha", sMembers:"members", sDed:"dedications", sAdd:"hosafos"};
 let settingsTouched = false;
 $("book").addEventListener("input", e => { if (e.target.type !== "file") settingsTouched = true; });
 function applySettings() {
