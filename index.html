@@ -115,6 +115,8 @@ body{margin:0}[hidden]{display:none!important}
     <label for="sPsicha">פתח דבר</label><textarea id="sPsicha" dir="rtl" class="short"></textarea>
     <label for="sMembers">שמות חברי המערכת (one per line)</label><textarea id="sMembers" dir="rtl" class="short"></textarea>
     <label for="sDed">הקדשות (one per line)</label><textarea id="sDed" dir="rtl" class="short"></textarea>
+    <label for="dedFile">Or upload the הקדשות as a Word (.docx) or PDF file</label><input id="dedFile" type="file" accept=".docx,.pdf">
+    <div class="row" id="dedHas" hidden><span id="dedThumbs" class="row" style="margin:0"></span><button type="button" id="dedDel" class="danger">Remove PDF pages</button></div>
     <label for="sPaper">Paper size</label>
     <select id="sPaper"><option value="letter">Letter 8.5 × 11</option><option value="half">Booklet 5.5 × 8.5</option><option value="a4">A4</option></select>
     <div class="row"><button id="bSettings">Save details</button><button class="go" id="bBook">Open koivetz to print</button></div>
@@ -124,6 +126,8 @@ body{margin:0}[hidden]{display:none!important}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -147,10 +151,25 @@ async function paginate(D) {
   let page, content, main, notes, bodyPages = 0, turn, firstBody = null;
   const newPage = (number) => {
     page = make("div", "page"); content = make("div", "content"); main = make("div"); notes = make("div", "notes");
-    content.append(main, notes); page.append(make("div", "head", D.title), content, make("div", "num", number ? heb(number) : ""));
+    content.append(main, notes); page.append(content, make("div", "num", number ? heb(number) : ""));
     out.append(page);
   };
   const next = () => newPage(++bodyPages);
+  // section heading: a double frame with notched corners and a flourish above and below the name
+  const half = '<path d="M0 0C-12-2-16-14-30-13C-40-12-40 1-31 1C-25 1-25-7-31-6M-6 0C-20 3-30 13-48 9C-60 6-66-4-78-2C-86-1-86 7-80 7M-44 8C-48 0-58-10-66-8M-12-2C-12-9-18-15-24-17" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"/><path d="M-20 4q-9 2-13 9q10 0 13-9M-52 7q-10 3-17-1q9-6 17 1"/>';
+  const flourish = y => '<g transform="translate(220 ' + y + ')">' + half + '<g transform="scale(-1 1)">' + half + '</g><path d="M0-20C6-10 6-5 0 1C-6-5-6-10 0-20M0 17C4 10 4 6 0 1C-4 6-4 10 0 17"/><circle r="3.5"/></g>';
+  const edge = d => "M" + (18 + d) + " " + d + "H" + (422 - d) + "V" + (18 + d) + "H" + (440 - d) + "V" + (212 - d) + "H" + (422 - d) + "V" + (230 - d) + "H" + (18 + d) + "V" + (212 - d) + "H" + d + "V" + (18 + d) + "H" + (18 + d) + "Z";
+  const frame = name => {
+    const f = make("div", "frame");
+    f.innerHTML = '<svg viewBox="-2 -2 444 234"><path d="' + edge(0) + '" fill="none" stroke="#000" stroke-width="2.5"/><path d="' + edge(5) + '" fill="none" stroke="#000" stroke-width="1"/>' + flourish(44) + flourish(186) + '</svg>';
+    f.append(make("h2", "", name)); return f;
+  };
+  // the name in bold, titles such as הת' and שי' in regular
+  const byline = name => {
+    const d = make("div", "by");
+    String(name || "").split(/\s+/).filter(Boolean).forEach((w, i) => d.append(i ? " " : "", make(/['"׳״]/.test(w) || w === "הרב" ? "span" : "b", "", w)));
+    return d;
+  };
   const over = () => main.offsetHeight + notes.offsetHeight > content.clientHeight + 1;
   const entries = []; let noteNo = 0;
 
@@ -184,7 +203,7 @@ async function paginate(D) {
 
   // front and back sections have no page number; every he'ora starts on a new page
   const section = x => {
-    turn = () => newPage(0); noteNo = 0; turn(); main.append(make("h2", "cat", x.name));
+    turn = () => newPage(0); noteNo = 0; turn(); main.append(frame(x.name));
     for (const tokens of x.paras) paragraph(tokens, x.center ? "mid" : "");
   };
   D.front.forEach(section);
@@ -192,12 +211,15 @@ async function paginate(D) {
   for (const h of D.list) {
     turn = next; noteNo = 0; turn();
     if (!firstBody) firstBody = page;
-    if (h.cat !== firstInCat) { main.append(make("h2", "cat", h.cat)); firstInCat = h.cat; }
-    main.append(make("h1", "", h.title), make("div", "by", h.author), make("div", "role", h.role));
+    if (h.cat !== firstInCat) { main.append(frame(h.cat)); firstInCat = h.cat; }
+    main.append(make("h1", "", h.title), byline(h.author), make("div", "role", h.role));
     entries.push({cat: h.cat, title: h.title, author: h.author, page: bodyPages});
     for (const tokens of h.paras) paragraph(tokens);
   }
   D.tail.forEach(section);
+  for (const src of D.pages) {
+    const sheet = make("div", "page art"), i = make("img"); i.src = src; sheet.append(i); out.append(sheet);
+  }
   if (D.back.img || D.back.text) {
     const back = make("div", "page cover" + (D.back.img ? " art" : ""));
     if (D.back.img) { const i = make("img"); i.src = D.back.img; back.append(i); }
@@ -248,27 +270,30 @@ function buildBook(s, list) {
     : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
   const sorted = cats.flatMap(c => list.filter(x => x.cat === c)).map(x => ({cat: x.cat, title: x.title, author: x.author, role: x.role || "",
     paras: split(x.body)}));
-  const data = JSON.stringify({title: s.title, list: sorted, front, tail, back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
+  const data = JSON.stringify({title: s.title, list: sorted, front, tail, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
   const css = `@page{size:${w} ${h};margin:0}
 *{box-sizing:border-box}
-body{margin:0;background:#777;direction:rtl;font:${font}/1.55 "Frank Ruhl Libre","David",serif;color:#000}
+body{margin:0;background:#777;direction:rtl;font-weight:500;font-size:${font};line-height:1.55;font-family:"Frank Ruhl Libre","David",serif;color:#000}
 .page{width:${w};height:${h};padding:${m};background:#fff;margin:12px auto;display:flex;flex-direction:column;overflow:hidden;break-after:page;position:relative}
 .head{font-size:.75em;text-align:center;border-bottom:.5pt solid #000;margin-bottom:1em;flex:none}
 .content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
 .content>div{display:flow-root}
 .num{text-align:center;font-size:.85em;height:1.6em;flex:none;margin-top:.5em}
-p{margin:0 0 .6em;text-align:justify}
+p{margin:0 0 1.1em;text-align:justify}
 p.split{margin:0;text-align-last:justify}
 sup{font-size:.65em;line-height:0}
 .u{text-decoration:underline;text-underline-offset:2px}
 .notes{font-size:.8em;line-height:1.4}
-.notes:not(:empty){border-top:.5pt solid #000;padding-top:4pt}
+.notes:not(:empty)::before{content:"";display:block;width:45%;border-top:1pt solid #000;margin-bottom:4pt}
 .note{text-align:justify;margin-bottom:2pt}
-h1{font-size:1.4em;text-align:center;margin:.8em 0 0}
+h1{font-size:1.7em;font-weight:900;text-align:center;margin:.3em 0 .5em}
+.frame{position:relative;margin:0 0 1.2em}
+.frame svg{display:block;width:100%;aspect-ratio:444/234}
+.frame h2{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:2em;font-weight:900}
 h2.cat{text-align:center;border-bottom:1pt solid #000;margin:0 0 .5em;font-size:1.5em}
 h3{margin:1em 0 .3em;font-size:1.1em}
-.by{text-align:center}
-.role{text-align:center;font-size:.85em;margin-bottom:.8em}
+.by{text-align:left}
+.role{text-align:left;margin-bottom:1em}
 .entry{display:flex;align-items:baseline;gap:.5em;padding:2pt 0}
 .entry i{flex:1;border-bottom:1pt dotted #666}
 .cover{text-align:center;justify-content:center}
@@ -573,13 +598,48 @@ for (const k in pics) {
   };
   $(k + "Del").onclick = () => setPic(k, "");
 }
+// Word text goes into the box above. A PDF is printed as it looks, one picture per page.
+const MAXDED = 6, dedPages = [];
+function showDed() {
+  const list = dedPages.filter(Boolean); $("dedHas").hidden = !list.length;
+  $("dedThumbs").replaceChildren(...list.map(src => { const i = el("img", "thumb"); i.src = src; i.alt = ""; return i; }));
+}
+async function saveDed() {
+  showDed();
+  if (!db || !editor) return;
+  try { for (let i = 0; i < MAXDED; i++) await db.doc("settings/ded" + i).set({img: dedPages[i] || ""}); say("הקדשות saved."); } catch (e) { fail(e); }
+}
+$("dedDel").onclick = () => { dedPages.length = 0; saveDed(); };
+$("dedFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    if (/\.docx$/i.test(f.name)) {
+      const r = await mammoth.convertToHtml({arrayBuffer: await f.arrayBuffer()}, {styleMap: ["u => u"]});
+      $("sDed").value = fromDocxHtml(r.value); settingsTouched = true;
+      if (db && editor) $("bSettings").onclick(); else say("File loaded into the הקדשות box.");
+    } else if (/\.pdf$/i.test(f.name)) {
+      say("Reading the PDF…");
+      const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise, pages = [];
+      if (pdf.numPages > MAXDED) return say("That PDF has " + pdf.numPages + " pages. The most is " + MAXDED + ".");
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n), size = page.getViewport({scale: 1});
+        const view = page.getViewport({scale: 2000 / Math.max(size.width, size.height)}), c = document.createElement("canvas");
+        c.width = view.width; c.height = view.height;
+        await page.render({canvasContext: c.getContext("2d"), viewport: view}).promise;
+        pages.push(await shrink(c));
+      }
+      dedPages.length = 0; dedPages.push(...pages); await saveDed();
+    } else say("Use a .docx or .pdf file.");
+  } catch { say("Could not read that file. Use a .docx or .pdf file."); }
+  finally { e.target.value = ""; }
+};
 $("bSettings").onclick = async () => {
   if (!db || !editor) return say("Only the editor can save these for everyone. Download still uses what you typed.");
   try { const o = readSettings(); await db.doc("settings/main").set(o); settingsTouched = false; S = o; applySettings(); draw(); say("Details saved."); } catch (e) { fail(e); }
 };
 $("bBook").onclick = async () => {
   if (!approved.length) return say("Approve at least one he'ora first.");
-  const s = {...readSettings(), coverImg: pics.cover, backImg: pics.back}, list = [...approved].sort((a, b) => a.order - b.order);
+  const s = {...readSettings(), coverImg: pics.cover, backImg: pics.back, dedImgs: dedPages.filter(Boolean)}, list = [...approved].sort((a, b) => a.order - b.order);
   const url = URL.createObjectURL(new Blob([buildBook(s, list)], {type: "text/html;charset=utf-8"}));
   if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = "koivetz.html"; a.click(); say("Downloaded koivetz.html. Open it and press Print."); }
 };
@@ -587,6 +647,7 @@ $("bBook").onclick = async () => {
 function start() {
   const err = () => say("Could not load the he'oros. Check your connection and the Firestore rules.");
   for (const k in pics) db.doc("settings/" + k).onSnapshot(x => { pics[k] = (x.exists && x.data().img) || ""; showPic(k); }, err);
+  for (let i = 0; i < MAXDED; i++) db.doc("settings/ded" + i).onSnapshot(x => { dedPages[i] = (x.exists && x.data().img) || ""; showDed(); }, err);
   db.doc("settings/main").onSnapshot(x => { if (x.exists) { S = {...DEF, ...renamed(x.data())}; applySettings(); draw(); } }, err);
   const sources = {drafts: editor ? db.collection("drafts") : db.collection("drafts").where("uid", "==", uid), approved: db.collection("approved")};
   for (const col in sources) sources[col].onSnapshot(q => {
