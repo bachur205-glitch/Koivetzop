@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>קובץ הערות</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: sefer-spine header, four tabs that follow the work: write, drafts, approved, koivetz */
+:root{--bg:#f4f6f9;--card:#fff;--fg:#16202e;--mute:#5a6678;--line:#d5dbe5;--spine:#14284b;--onspine:#fff;--gold:#c9a24a;--accent:#1f4a8a;--onaccent:#fff;--bad:#a3262a;
+--serif:"Frank Ruhl Libre","David",serif;--ui:"Assistant",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141d;--card:#171e2a;--fg:#e8ecf3;--mute:#9ba7ba;--line:#2c3647;--spine:#0a1830;--accent:#8db4ee;--onaccent:#0b1526;--bad:#f08a8d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f141d;--card:#171e2a;--fg:#e8ecf3;--mute:#9ba7ba;--line:#2c3647;--spine:#0a1830;--accent:#8db4ee;--onaccent:#0b1526;--bad:#f08a8d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui)}
+header{background:var(--spine);color:var(--onspine);border-bottom:4px double var(--gold);padding-block:18px 0}
+.wrap{max-width:900px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:900 32px/1.2 var(--serif);margin:0;text-align:center}
+header p{margin:2px 0 14px;text-align:center;opacity:.8}
+nav{display:flex;gap:2px}
+nav button{flex:1;min-width:0;background:none;border:0;border-bottom:4px solid transparent;color:inherit;font:600 14px var(--ui);padding:8px 2px;cursor:pointer;border-radius:0}
+nav button b{display:block;font:700 18px var(--serif)}
+nav button[aria-selected=true]{border-bottom-color:var(--gold)}
+main{padding-block:18px 60px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,textarea,select{width:100%;font:17px var(--serif);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:9px 10px}
+textarea{min-height:320px;}
+#fBody{min-height:max(560px,75vh);font-size:20px;line-height:1.7;resize:vertical}
+input[type=file]{font:14px var(--ui)}
+button{font:600 15px var(--ui);padding:8px 14px;border-radius:4px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer}
+button.go{background:var(--accent);color:var(--onaccent)}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+header nav button{color:var(--onspine)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0}
+#status{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:1px solid var(--gold);border-radius:4px;padding:8px 12px;margin-bottom:12px}
+article{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:12px}
+article h3{font:700 21px/1.3 var(--serif);margin:0}
+.meta{color:var(--mute);font-size:14px}
+.note{color:var(--bad);font-size:14px;margin-top:6px}
+.text{font:17px/1.75 var(--serif);text-align:justify;overflow-wrap:anywhere}
+.text sup{color:var(--accent)}
+.foot{border-top:1px solid var(--line);font-size:14px;margin-top:10px;padding-top:6px}
+summary{cursor:pointer;color:var(--accent);margin-top:8px;font-size:14px;font-weight:600}
+h2{font:700 22px var(--serif);border-bottom:2px solid var(--gold);margin:22px 0 10px}
+.empty{color:var(--mute);text-align:center;padding:40px 10px;border:1px dashed var(--line);border-radius:4px}
+body{margin:0}[hidden]{display:none!important}
+#who{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:28px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <h1 id="hTitle" dir="rtl">קובץ הערות</h1>
+  <p id="hSub" dir="rtl">הערות וביאורים</p>
+  <nav dir="rtl" role="tablist" hidden>
+    <button role="tab" data-tab="write"><b>כתיבה</b>Write</button>
+    <button role="tab" data-tab="drafts"><b>טיוטות</b><span id="nD">Drafts</span></button>
+    <button role="tab" data-tab="approved"><b>מאושרות</b><span id="nA">Approved</span></button>
+    <button role="tab" data-tab="book"><b>קובץ</b>Print</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div id="status" role="status" hidden></div>
+
+  <section id="login">
+    <form id="fLogin">
+      <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required>
+      <label for="lPass">Password (6 characters or more)</label><input id="lPass" type="password" autocomplete="current-password" required minlength="6">
+      <div class="row"><button class="go">Sign in</button><button type="button" id="bSignup">Create account</button><button type="button" id="bReset">Forgot password</button></div>
+    </form>
+  </section>
+
+  <section id="write" hidden>
+    <label for="fTitle">Title · כותרת</label><input id="fTitle" dir="auto" maxlength="200">
+    <label for="fAuthor">Author · שם הכותב</label><input id="fAuthor" dir="auto" maxlength="100">
+    <label for="fCat">Section · מדור</label><select id="fCat" dir="rtl"></select>
+    <label for="fFile">Upload a Word (.docx) or text file (fills the box below)</label>
+    <input id="fFile" type="file" accept=".docx,.txt">
+    <label for="fBody">The he'ora · ההערה</label>
+    <div class="row" style="margin:0 0 6px"><button id="bFoot" type="button">+ Footnote הערת שוליים</button><button id="bBold" type="button"><b>B</b> Bold</button><button id="bUnder" type="button"><u>U</u> Underline</button></div>
+    <textarea id="fBody" dir="rtl" lang="he" spellcheck="true"></textarea>
+    <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**, underline is __like this__.</p>
+    <div class="row">
+      <button class="go" id="bSave">Save draft</button>
+      <button id="bNew">Clear / new</button>
+      <button id="bPreview">Preview</button>
+      <button id="bSpell" type="button">Spell check בדיקת איות</button>
+    </div>
+    <article id="spell" hidden></article>
+    <article id="preview" hidden dir="rtl"></article>
+  </section>
+
+  <section id="drafts" hidden></section>
+  <section id="approved" hidden></section>
+
+  <section id="book" hidden>
+    <label for="sTitle">Name of the koivetz</label><input id="sTitle" dir="rtl">
+    <label for="sPlace">Yeshiva / shul / publisher</label><input id="sPlace" dir="rtl">
+    <label for="sIssue">Issue · גליון</label><input id="sIssue" dir="rtl" placeholder="גליון א'">
+    <label for="sDate">Date · תאריך</label><input id="sDate" dir="rtl" placeholder="י&quot;ד טבת תשפ&quot;ז">
+    <label for="sCats">Sections, one per line, in printing order</label><textarea id="sCats" dir="rtl" style="min-height:170px"></textarea>
+    <label for="sPaper">Paper size</label>
+    <select id="sPaper"><option value="letter">Letter 8.5 × 11</option><option value="half">Booklet 5.5 × 8.5</option><option value="a4">A4</option></select>
+    <div class="row"><button id="bSettings">Save details</button><button class="go" id="bBook">Open koivetz to print</button></div>
+    <p class="hint">You get a cover, table of contents (תוכן הענינים), page numbers and footnotes. It opens in a new tab (a computer is best). Wait for the pages to appear, then press Print. Choose "Save as PDF" to send it to a print shop.</p>
+  </section>
+  <div id="who" class="hint" hidden><span id="whoText"></span><button id="bOut">Sign out</button></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+/*BUILD-START*/
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bold = s => s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/__([\s\S]+?)__/g, "<u>$1</u>");
+// Turns the simple markup into paragraphs. foot(html) returns what goes where the footnote was.
+function paras(body, foot) {
+  return String(body || "").replace(/\r/g, "").split(/\n\s*\n/).filter(p => p.trim()).map(p =>
+    "<p>" + bold(esc(p.trim())).replace(/\s*\{\{([\s\S]*?)\}\}/g, (m, f) => foot(f.trim())).replace(/\n/g, "<br>") + "</p>").join("");
+}
+// Runs inside the downloaded file: fills real pages, footnotes at the bottom of their own page.
+async function paginate(D) {
+  const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const heb = n => { let s = ""; while (n >= 400) { s += "ת"; n -= 400; } s += ["","ק","ר","ש"][Math.floor(n / 100)]; n %= 100;
+    if (n === 15) return s + "טו"; if (n === 16) return s + "טז"; return s + ["","י","כ","ל","מ","נ","ס","ע","פ","צ"][Math.floor(n / 10)] + ["","א","ב","ג","ד","ה","ו","ז","ח","ט"][n % 10]; };
+  try { await Promise.race([Promise.all([400,700,900].map(w => document.fonts.load(w + " 16px 'Frank Ruhl Libre'", "אבג"))), new Promise(r => setTimeout(r, 6000))]); } catch {}
+  const out = document.getElementById("out"), long = [];
+  let page, content, main, notes, bodyPages = 0;
+  const newPage = (number) => {
+    page = make("div", "page"); content = make("div", "content"); main = make("div"); notes = make("div", "notes");
+    content.append(main, notes); page.append(make("div", "head", D.title), content, make("div", "num", number ? heb(number) : ""));
+    out.append(page);
+  };
+  const next = () => newPage(++bodyPages);
+  const over = () => main.offsetHeight + notes.offsetHeight > content.clientHeight + 1;
+  const entries = []; let noteNo = 0;
+
+  function paragraph(tokens) {
+    let p = make("p"); main.append(p);
+    for (const t of tokens) {
+      const add = () => {
+        if (t.note != null) {
+          const s = make("sup", "", noteNo + 1); p.append(s);
+          const d = make("div", "note"); d.innerHTML = "<sup>" + (noteNo + 1) + "</sup> " + t.note; notes.append(d);
+          return [s, d];
+        }
+        // the space between two underlined words is underlined too, so the line does not break up
+        const w = make(t.b ? "strong" : "span", t.u ? "u" : "", t.w), sp = make("span", t.u && p.lastElementChild?.classList.contains("u") ? "u" : "", " ");
+        if (t.glue) p.append(w); else p.append(p.firstChild ? sp : "", w);
+        return [w, sp];
+      };
+      let added = add();
+      if (!over()) { if (t.note != null) noteNo++; continue; }
+      const onlyThis = main.children.length === 1 && p.textContent === added[0].textContent;
+      if (onlyThis) { long.push(bodyPages); if (t.note != null) noteNo++; continue; }
+      added.forEach(x => x.remove());
+      // a footnote number never starts a page on its own: take its word along
+      let carry = null;
+      if (t.note != null && p.lastElementChild) { carry = p.lastElementChild; if (carry.tagName === "SUP") carry = null; else carry.remove(); }
+      if (p.textContent) p.className = "split"; else p.remove();
+      next(); p = make("p"); main.append(p); if (carry) p.append(carry);
+      add(); if (t.note != null) noteNo++;
+    }
+  }
+
+  next();
+  let firstInCat = null;
+  for (const h of D.list) {
+    const group = [];
+    if (h.cat !== firstInCat) { group.push(make("h2", "cat", h.cat)); firstInCat = h.cat; }
+    group.push(make("h1", "", h.title), make("div", "by", h.author));
+    const room = make("div", "", ""); room.style.height = "5em";
+    main.append(...group, room);
+    const full = over(); room.remove();
+    if (full && main.children.length > group.length) { group.forEach(x => x.remove()); next(); main.append(...group); }
+    entries.push({cat: h.cat, title: h.title, author: h.author, page: bodyPages});
+    noteNo = 0;
+    for (const tokens of h.paras) paragraph(tokens);
+  }
+
+  // table of contents is built last, when page numbers are known, and placed after the cover
+  const firstBody = out.querySelector(".page:not(.cover)");
+  const tocPage = () => { newPage(0); out.insertBefore(page, firstBody); };
+  tocPage(); main.append(make("h2", "cat", "תוכן הענינים"));
+  let cat = null;
+  for (const e of entries) {
+    const rows = [];
+    if (e.cat !== cat) { rows.push(make("h3", "", e.cat)); cat = e.cat; }
+    const row = make("div", "entry"), left = make("span");
+    left.append(make("b", "", e.title), " ", make("small", "", e.author));
+    row.append(left, make("i"), make("span", "", heb(e.page))); rows.push(row);
+    main.append(...rows);
+    if (over()) { rows.forEach(x => x.remove()); tocPage(); main.append(...rows); }
+  }
+  const bar = make("div"); bar.id = "bar";
+  const b = make("button", "", "Print / הדפס"); b.onclick = () => print(); bar.append(b);
+  if (long.length) bar.append(make("div", "", "Check page(s) " + long.map(heb).join(", ") + ": a footnote is too long to fit."));
+  document.body.append(bar);
+}
+function buildBook(s, list) {
+  const [w, h, m, font] = {letter:["8.5in","11in","0.8in","13pt"], half:["5.5in","8.5in","0.5in","11.5pt"], a4:["210mm","297mm","20mm","13pt"]}[s.paper] || ["8.5in","11in","0.8in","13pt"];
+  const cats = [...s.cats];
+  list.forEach(x => { if (!cats.includes(x.cat)) cats.push(x.cat); });
+  // split each paragraph into words and footnotes
+  const tokenize = raw => {
+    const out = []; let b = false, u = false;
+    for (const part of raw.split(/(\{\{[\s\S]*?\}\}|\*\*|__)/)) {
+      if (part === "**") { b = !b; continue; }
+      if (part === "__") { u = !u; continue; }
+      if (part.startsWith("{{") && part.endsWith("}}")) { out.push({note: bold(esc(part.slice(2, -2).trim()))}); continue; }
+      const glue = part && !/^\s/.test(part) && out.length && out[out.length - 1].note != null;
+      part.split(/\s+/).filter(Boolean).forEach((word, i) => out.push({w: word, b, u, glue: glue && i === 0}));
+    }
+    return out;
+  };
+  const sorted = cats.flatMap(c => list.filter(x => x.cat === c)).map(x => ({cat: x.cat, title: x.title, author: x.author,
+    paras: String(x.body).replace(/\r/g, "").split(/\n\s*\n/).filter(p => p.trim()).map(tokenize)}));
+  const data = JSON.stringify({title: s.title, list: sorted}).replace(/</g, "\\u003c");
+  const css = `@page{size:${w} ${h};margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#777;direction:rtl;font:${font}/1.55 "Frank Ruhl Libre","David",serif;color:#000}
+.page{width:${w};height:${h};padding:${m};background:#fff;margin:12px auto;display:flex;flex-direction:column;overflow:hidden;break-after:page;position:relative}
+.head{font-size:.75em;text-align:center;border-bottom:.5pt solid #000;margin-bottom:1em;flex:none}
+.content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
+.content>div{display:flow-root}
+.num{text-align:center;font-size:.85em;height:1.6em;flex:none;margin-top:.5em}
+p{margin:0 0 .6em;text-align:justify}
+p.split{margin:0;text-align-last:justify}
+sup{font-size:.65em;line-height:0}
+.u{text-decoration:underline;text-underline-offset:2px}
+.notes{font-size:.8em;line-height:1.4}
+.notes:not(:empty){border-top:.5pt solid #000;padding-top:4pt}
+.note{text-align:justify;margin-bottom:2pt}
+h1{font-size:1.4em;text-align:center;margin:.8em 0 0}
+h2.cat{text-align:center;border-bottom:1pt solid #000;margin:0 0 .5em;font-size:1.5em}
+h3{margin:1em 0 .3em;font-size:1.1em}
+.by{text-align:center;margin-bottom:.8em}
+.entry{display:flex;align-items:baseline;gap:.5em;padding:2pt 0}
+.entry i{flex:1;border-bottom:1pt dotted #666}
+.cover{text-align:center;justify-content:center}
+.cover h1{font-size:2.8em;line-height:1.2;margin:.3em 0}
+.bsd{position:absolute;top:${m};right:${m}}
+#bar{position:fixed;top:10px;left:10px;direction:ltr;background:#fff;padding:6px;font:15px sans-serif}
+#bar button{font-size:17px;padding:8px 18px}
+@media print{body{background:none}.page{margin:0}#bar{display:none}}`;
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(s.title)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap">
+<style>${css}</style></head><body><div id="out">
+<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>
+</div><script>${paginate.toString()}
+paginate(${data});<\/script></body></html>`;
+}
+/*BUILD-END*/
+
+const $ = id => document.getElementById(id);
+const NEWCAT = "תורת כ\"ק אד\"ש";
+// the section was renamed: show older entries under the new name
+const renamed = o => ({...o, ...(o.cat === "תורת רבינו" ? {cat: NEWCAT} : {}), ...(o.cats ? {cats: o.cats.map(c => c === "תורת רבינו" ? NEWCAT : c)} : {})});
+const DEF = {title:"קובץ הערות וביאורים", place:"", issue:"", date:"", paper:"letter",
+  cats:["גאולה ומשיח",NEWCAT,"נגלה","חסידות","הלכה ומנהג","שונות"]};
+let db = null, uid = null, editor = false;
+const canWrite = true;
+let S = {...DEF}, drafts = [], approved = [], editing = null, loaded = {};
+
+function say(msg) { $("status").textContent = msg; $("status").hidden = !msg; if (msg) { clearTimeout(say.t); say.t = setTimeout(() => $("status").hidden = true, 7000); } }
+function show(tab) {
+  if (!uid) return;
+  if (tab === "book" && !editor) tab = "write";
+  if (!["write","drafts","approved","book"].includes(tab)) tab = "write";
+  for (const t of ["write","drafts","approved","book"]) $(t).hidden = t !== tab;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => { show(b.dataset.tab); try { history.replaceState(null, "", "#" + b.dataset.tab); } catch {} });
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+function fillCats(keep) {
+  const cats = [...S.cats]; if (keep && !cats.includes(keep)) cats.push(keep);
+  const cur = keep || $("fCat").value;
+  $("fCat").replaceChildren(...cats.map(c => new Option(c, c)));
+  if (cats.includes(cur)) $("fCat").value = cur;
+}
+const sKeys = {sTitle:"title", sPlace:"place", sIssue:"issue", sDate:"date", sPaper:"paper"};
+let settingsTouched = false;
+$("book").addEventListener("input", () => settingsTouched = true);
+function applySettings() {
+  $("hTitle").textContent = S.title; $("hSub").textContent = [S.issue, S.date, S.place].filter(Boolean).join(" · ") || "הערות וביאורים";
+  if (!settingsTouched) { for (const k in sKeys) $(k).value = S[sKeys[k]]; $("sCats").value = S.cats.join("\n"); }
+  fillCats(editing && $("fCat").value);
+}
+const readSettings = () => { const o = {}; for (const k in sKeys) o[sKeys[k]] = $(k).value.trim();
+  o.title = o.title || DEF.title; o.cats = $("sCats").value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (!o.cats.length) o.cats = DEF.cats; return o; };
+
+// local unsent text, so a closed tab loses nothing
+const fields = ["fTitle","fAuthor","fCat","fBody"];
+const keepLocal = () => { try { localStorage.setItem("kv-form", JSON.stringify({uid, editing, v: fields.map(f => $(f).value)})); } catch {} };
+fields.forEach(f => $(f).addEventListener("input", keepLocal));
+applySettings();
+try { const k = JSON.parse(localStorage.getItem("kv-form")); if (k) { editing = k.editing; fields.forEach((f, i) => { if (f === "fCat") fillCats(renamed({cat: k.v[i]}).cat); else $(f).value = k.v[i] || ""; }); } } catch {}
+
+function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("preview").hidden = $("spell").hidden = true; $("bSave").textContent = "Save draft"; keepLocal(); }
+$("bNew").onclick = resetForm;
+if (editing) $("bSave").textContent = "Save changes";
+
+function insert(before, after) {
+  const t = $("fBody"), a = t.selectionStart, b = t.selectionEnd, mid = t.value.slice(a, b);
+  t.setRangeText(before + mid + after, a, b, "end");
+  if (!mid) t.selectionStart = t.selectionEnd = a + before.length;
+  t.focus(); keepLocal();
+}
+$("bFoot").onclick = () => insert("{{", "}}");
+$("bBold").onclick = () => insert("**", "**");
+$("bUnder").onclick = () => insert("__", "__");
+
+// Word -> our simple markup, keeping paragraphs, bold and footnotes
+function fromDocxHtml(html) {
+  const d = new DOMParser().parseFromString(html, "text/html");
+  const walk = (node, notes) => [...node.childNodes].map(c => {
+    if (c.nodeType === 3) return c.textContent;
+    const a = c.tagName === "A" && (c.getAttribute("href") || "");
+    if (a && /^#(footnote|endnote)-ref/.test(a)) return "";
+    if (a && /^#(footnote|endnote)-/.test(a)) { const li = d.getElementById(a.slice(1)); return li ? "{{" + walk(li, false).replace(/[↑\s]+/g, " ").trim() + "}}" : ""; }
+    if (c.tagName === "BR") return "\n";
+    let t = walk(c, notes);
+    if (notes && c.tagName === "STRONG" && t.trim() && !t.includes("{{")) t = "**" + t + "**";
+    if (notes && c.tagName === "U" && t.trim() && !t.includes("{{")) t = "__" + t + "__";
+    if (/^(P|H\d|LI|TR)$/.test(c.tagName)) t += notes ? "\n\n" : " ";
+    return t;
+  }).join("");
+  d.querySelectorAll("sup").forEach(s => { const a = s.querySelector("a"); if (a) s.replaceWith(a); });
+  const lists = [...d.querySelectorAll("li[id^=footnote-], li[id^=endnote-]")].map(li => li.parentElement);
+  lists.forEach(l => l.hidden = true);
+  const clone = d.body.cloneNode(true); clone.querySelectorAll("ol[hidden]").forEach(l => l.remove());
+  return walk(clone, true).replace(/\*\*\*\*/g, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+$("fFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if ($("fBody").value.trim()) { say("The text box already has writing in it. Press Clear / new first, then choose the file again."); e.target.value = ""; return; }
+  try {
+    if (/\.docx$/i.test(f.name)) {
+      if (!window.mammoth) throw 0;
+      const r = await mammoth.convertToHtml({arrayBuffer: await f.arrayBuffer()}, {styleMap: ["u => u"]});
+      $("fBody").value = fromDocxHtml(r.value);
+    } else if (/\.txt$/i.test(f.name)) $("fBody").value = await f.text();
+    else throw 0;
+    if (!$("fTitle").value) $("fTitle").value = f.name.replace(/\.\w+$/, "");
+    keepLocal(); say("File loaded. Check the text, then save.");
+  } catch { say("Could not read that file. Use a .docx or .txt file, or paste the text."); }
+};
+
+/*SPELL-START*/
+// Hebrew spell check against the Hspell dictionary: a word is a listed stem, or an allowed prefix plus a stem.
+function makeChecker(aff, dic) {
+  const prefixes = {}, words = new Map();
+  for (const line of aff.split("\n")) {
+    const p = line.trim().split(/\s+/);
+    if (p[0] === "PFX" && p.length >= 4 && p[2] !== "Y" && p[2] !== "N") (prefixes[p[1]] ||= new Set()).add(p[3].split("/")[0]);
+  }
+  for (const line of dic.split("\n").slice(1)) {
+    const [w, f = ""] = line.trim().split("/");
+    if (w) words.set(w, (words.get(w) || "") + f);
+  }
+  const ok = w => {
+    if (words.has(w)) return true;
+    for (let i = 1; i < w.length - 1; i++) {
+      const flags = words.get(w.slice(i)), pre = w.slice(0, i);
+      if (flags) for (const f of flags) if (prefixes[f]?.has(pre)) return true;
+    }
+    return false;
+  };
+  const letters = "אבגדהוזחטיכךלמםנןסעפףצץקרשת";
+  const suggest = w => {
+    const found = new Set(), test = c => { if (found.size < 5 && c !== w && c.length > 1 && ok(c)) found.add(c); };
+    // the common slips first: a missing or extra vav or yud, then swapped, wrong, extra or missing letters
+    for (let i = 0; i <= w.length; i++) for (const c of "וי") test(w.slice(0, i) + c + w.slice(i));
+    for (let i = 0; i < w.length; i++) test(w.slice(0, i) + w.slice(i + 1));
+    for (let i = 0; i < w.length - 1; i++) test(w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2));
+    for (let i = 0; i < w.length; i++) for (const c of letters) test(w.slice(0, i) + c + w.slice(i + 1));
+    for (let i = 0; i <= w.length; i++) for (const c of letters) test(w.slice(0, i) + c + w.slice(i));
+    return [...found];
+  };
+  return {ok, suggest};
+}
+/*SPELL-END*/
+const DICT = ["https://cdn.jsdelivr.net/npm/dictionary-he@2.0.0/index.aff", "https://cdn.jsdelivr.net/npm/dictionary-he@2.0.0/index.dic"];
+// words common in he'oros that the modern dictionary does not list, with or without prefixes
+const TORAH = new Set("מצוה מצות ענין ענינים בענין עניני טעמא לקוטי לכאורה ויומתק יומתק והנה אמנם דהנה הנ ביאור בפשטות סוגיא שקו טובא קמ להעיר ועפ הלכתא דאורייתא דרבנן גמרא משנה רישא סיפא קושיא תירוץ אדרבה איתא תנן תניא מאי הכא התם אמאי היכי קאמר קסבר משום משא ומתן".split(" "));
+const PRE = ["","ו","ה","ב","ל","מ","ש","ד","כ","וה","וב","ול","ומ","וש","וד","וכ","דה","דב","דל","דמ","שה","שב","של","שמ","מה","כש","וכש"];
+let checker = null;
+const mine = () => { try { return new Set(JSON.parse(localStorage.getItem("kv-words")) || []); } catch { return new Set(); } };
+const hebWords = /[\u05D0-\u05EA\u0591-\u05C7"'׳״]+/g;
+async function loadChecker() {
+  if (checker) return checker;
+  const [aff, dic] = await Promise.all(DICT.map(async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.text(); }));
+  return checker = makeChecker(aff, dic);
+}
+async function spellCheck() {
+  const box = $("spell"); box.hidden = false; box.textContent = "Loading the dictionary…";
+  try { await loadChecker(); } catch { box.textContent = "The dictionary did not load. Check your connection and try again."; return; }
+  const known = mine(), bad = new Set();
+  for (let w of $("fBody").value.match(hebWords) || []) {
+    w = w.replace(/^["'׳״]+|["'׳״]+$/g, "");
+    const plain = w.replace(/[\u0591-\u05C7]/g, "");
+    // abbreviations and single letters are skipped
+    if (plain.length < 2 || /["'׳״]/.test(plain) || known.has(plain)) continue;
+    if (PRE.some(p => plain.startsWith(p) && TORAH.has(plain.slice(p.length))) || checker.ok(plain)) continue;
+    bad.add(w);
+  }
+  box.replaceChildren(el("div", "meta", bad.size ? bad.size + " word(s) to look at" + (bad.size > 60 ? " (first 60 shown)" : "") : "No spelling mistakes found."));
+  for (const w of [...bad].slice(0, 60)) {
+    const row = el("div", "row"); row.dir = "rtl";
+    row.append(el("b", "", w));
+    for (const s of checker.suggest(w.replace(/[\u0591-\u05C7]/g, ""))) {
+      const b = el("button", "", s); b.type = "button";
+      b.onclick = () => { $("fBody").value = $("fBody").value.replace(hebWords, m => m.replace(w, x => m.replace(/^["'׳״]+|["'׳״]+$/g, "") === w ? s : x)); keepLocal(); row.remove(); };
+      row.append(b);
+    }
+    const ig = el("button", "", "✓ It's correct"); ig.type = "button"; ig.dir = "ltr";
+    ig.onclick = () => { known.add(w.replace(/[\u0591-\u05C7]/g, "")); try { localStorage.setItem("kv-words", JSON.stringify([...known])); } catch {} row.remove(); };
+    row.append(ig); box.append(row);
+  }
+}
+$("bSpell").onclick = spellCheck;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function render(h, box) {
+  const notes = [];
+  const t = el("div", "text"); t.innerHTML = paras(h.body, f => "<sup>" + notes.push(f) + "</sup>");
+  box.append(t);
+  if (notes.length) { const n = el("div", "foot text"); n.innerHTML = notes.map((f, i) => `<div>${i + 1}. ${f}</div>`).join(""); box.append(n); }
+}
+$("bPreview").onclick = () => { const p = $("preview"); p.replaceChildren(el("h3", "", $("fTitle").value), el("div", "meta", $("fAuthor").value)); render({body: $("fBody").value}, p); p.hidden = false; };
+
+const fail = e => say(e && e.code === "quota_exceeded" ? "Storage is full. Delete old he'oros." : "That did not save. You may not have permission. Your text is still here, so try again.");
+$("bSave").onclick = async () => {
+  if (!db) return say("Not connected.");
+  const h = {title: $("fTitle").value.trim(), author: $("fAuthor").value.trim(), cat: $("fCat").value, body: $("fBody").value.trim(), updated: Date.now()};
+  if (!h.title || !h.body) return say("Add a title and the text first.");
+  $("bSave").disabled = true;
+  try {
+    const old = editing && (editing.col === "drafts" ? drafts : approved).find(x => x.id === editing.id);
+    if (old) { const {id, ...rest} = old; await db.doc(editing.col + "/" + id).set({...rest, ...h, note: ""}); }
+    else await db.collection("drafts").add({...h, uid, note: ""});
+    say(old && editing.col === "approved" ? "Approved he'ora updated." : "Saved in טיוטות.");
+    resetForm();
+  } catch (e) { fail(e); }
+  $("bSave").disabled = false;
+};
+
+function btn(label, fn, cls) { const b = el("button", cls, label); b.onclick = async () => { b.disabled = true; try { await fn(b); } catch (e) { fail(e); } b.disabled = false; }; return b; }
+function twoTap(label, fn) { let armed = false; return btn(label, async b => { if (!armed) { armed = true; b.textContent = "Tap again to delete"; setTimeout(() => { armed = false; b.textContent = label; }, 4000); } else await fn(); }, "danger"); }
+function edit(h, col) {
+  if ($("fBody").value.trim() && (!editing || editing.id !== h.id)) return say("Save or clear what is in the Write tab first.");
+  editing = {col, id: h.id}; $("fTitle").value = h.title; $("fAuthor").value = h.author; fillCats(h.cat); $("fBody").value = h.body;
+  $("bSave").textContent = "Save changes"; keepLocal(); show("write"); scrollTo(0, 0);
+}
+async function move(h, from, to, extra) {
+  const {id, ...rest} = h;
+  await db.batch().set(db.doc(to + "/" + id), {...rest, ...extra}).delete(db.doc(from + "/" + id)).commit();
+}
+function card(h) {
+  const a = el("article"); a.dir = "rtl";
+  a.append(el("h3", "", h.title), el("div", "meta", [h.author, h.cat].filter(Boolean).join(" · ")));
+  if (h.note) a.append(el("div", "note", "Editor's note: " + h.note));
+  const d = el("details"); d.append(el("summary", "", "Read · קריאה")); d.ontoggle = () => { if (d.open && d.children.length === 1) render(h, d); }; a.append(d);
+  const r = el("div", "row"); r.dir = "ltr"; a.append(r);
+  return [a, r];
+}
+const listOpen = () => new Set([...document.querySelectorAll("article details[open]")].map(d => d.closest("article").dataset.id));
+function draw() {
+  const open = listOpen(), D = $("drafts"), A = $("approved");
+  const noteTyping = D.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+  $("nD").textContent = `Drafts (${drafts.length})`; $("nA").textContent = `Approved (${approved.length})`;
+  const restore = (a, h) => { a.dataset.id = h.id; if (open.has(h.id)) a.querySelector("details").open = true; };
+  if (!noteTyping) {
+    D.replaceChildren();
+    if (!drafts.length) D.append(el("div", "empty", loaded.drafts ? "No drafts waiting. Write or upload one in the כתיבה tab." : "Drafts will show here."));
+    for (const h of [...drafts].sort((a, b) => b.updated - a.updated)) {
+      const [a, r] = card(h);
+      if (canWrite) r.append(btn("Edit", () => edit(h, "drafts")));
+      if (editor) {
+        r.append(btn("Approve ✓", () => move(h, "drafts", "approved", {note: "", order: Date.now()}), "go"));
+        const note = el("input"); note.placeholder = "Note to the writer (what to fix)"; note.id = "note-" + h.id; note.value = h.note || "";
+        note.onchange = () => db.doc("drafts/" + h.id).update({note: note.value.trim()}).then(() => say("Note saved."), fail);
+        a.append(note);
+      }
+      if (canWrite) r.append(twoTap("Delete", () => db.doc("drafts/" + h.id).delete()));
+      restore(a, h); D.append(a);
+    }
+  }
+  A.replaceChildren();
+  if (!approved.length) A.append(el("div", "empty", loaded.approved ? "Nothing approved yet. Approve a draft and it moves here." : "Approved he'oros will show here."));
+  for (const c of [...new Set([...S.cats, ...approved.map(h => h.cat)])]) {
+    const items = approved.filter(h => h.cat === c).sort((a, b) => a.order - b.order);
+    if (!items.length) continue;
+    const t = el("h2", "", c); t.dir = "rtl"; A.append(t);
+    items.forEach((h, i) => {
+      const [a, r] = card(h);
+      if (editor) {
+        const swap = j => btn(j < i ? "↑ Earlier" : "↓ Later", async () => { const o = items[j]; await db.doc("approved/" + h.id).update({order: o.order}); await db.doc("approved/" + o.id).update({order: h.order}); });
+        if (i > 0) r.append(swap(i - 1));
+        if (i < items.length - 1) r.append(swap(i + 1));
+        r.append(btn("Edit", () => edit(h, "approved")), btn("Back to drafts", () => move(h, "approved", "drafts", {})));
+      }
+      restore(a, h); A.append(a);
+    });
+  }
+}
+
+$("bSettings").onclick = async () => {
+  if (!db || !editor) return say("Only the editor can save these for everyone. Download still uses what you typed.");
+  try { const o = readSettings(); await db.doc("settings/main").set(o); settingsTouched = false; S = o; applySettings(); draw(); say("Details saved."); } catch (e) { fail(e); }
+};
+$("bBook").onclick = async () => {
+  if (!approved.length) return say("Approve at least one he'ora first.");
+  const s = readSettings(), list = [...approved].sort((a, b) => a.order - b.order);
+  const url = URL.createObjectURL(new Blob([buildBook(s, list)], {type: "text/html;charset=utf-8"}));
+  if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = "koivetz.html"; a.click(); say("Downloaded koivetz.html. Open it and press Print."); }
+};
+
+function start() {
+  const err = () => say("Could not load the he'oros. Check your connection and the Firestore rules.");
+  db.doc("settings/main").onSnapshot(x => { if (x.exists) { S = {...DEF, ...renamed(x.data())}; applySettings(); draw(); } }, err);
+  const sources = {drafts: editor ? db.collection("drafts") : db.collection("drafts").where("uid", "==", uid), approved: db.collection("approved")};
+  for (const col in sources) sources[col].onSnapshot(q => {
+    const list = q.docs.map(d => ({...renamed(d.data()), id: d.id}));
+    if (col === "drafts") drafts = list; else approved = list;
+    loaded[col] = true; draw();
+  }, err);
+  draw();
+}
+function boot() {
+  if (!window.firebase) return say("Could not load the sign-in service. Check your internet connection.");
+  if (!window.firebaseConfig || /PASTE/.test(firebaseConfig.apiKey)) return say("Setup needed: put your Firebase settings in config.js (see README).");
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const bad = e => say(e.message.replace("Firebase: ", ""));
+  const creds = () => [$("lEmail").value.trim(), $("lPass").value];
+  $("fLogin").onsubmit = e => { e.preventDefault(); auth.signInWithEmailAndPassword(...creds()).catch(bad); };
+  $("bSignup").onclick = () => { if ($("fLogin").reportValidity()) auth.createUserWithEmailAndPassword(...creds()).catch(bad); };
+  $("bReset").onclick = () => { if ($("lEmail").reportValidity()) auth.sendPasswordResetEmail($("lEmail").value.trim()).then(() => say("If that account exists, a reset email is on its way."), bad); };
+  $("bOut").onclick = async () => { try { localStorage.removeItem("kv-form"); } catch {} await auth.signOut(); location.reload(); };
+  auth.onAuthStateChanged(async u => {
+    if (!u || uid) return;
+    db = firebase.firestore();
+    try { editor = (await db.doc("editors/" + u.uid).get()).exists; }
+    catch { return say("Signed in, but the database did not answer. Check that the Firestore rules are published."); }
+    uid = u.uid;
+    // an unsent draft left by someone else on a shared computer is not shown
+    try { const k = JSON.parse(localStorage.getItem("kv-form")); if (k && k.uid && k.uid !== uid) resetForm(); } catch {}
+    $("login").hidden = true; $("who").hidden = false; document.querySelector("nav").hidden = false;
+    document.querySelector('[data-tab="book"]').hidden = !editor;
+    $("whoText").textContent = u.email + (editor ? " · editor" : " · your user ID: " + u.uid);
+    show(location.hash.slice(1));
+    start();
+  });
+}
+boot();
+</script>
+</body>
+</html>
