@@ -26,6 +26,8 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 input,textarea,select{width:100%;font:17px var(--serif);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:9px 10px}
 textarea{min-height:320px;}
 #fBody{min-height:max(560px,75vh);font-size:20px;line-height:1.7;resize:vertical}
+textarea.short{min-height:140px}
+.thumb{max-height:150px;border:1px solid var(--line)}
 input[type=file]{font:14px var(--ui)}
 button{font:600 15px var(--ui);padding:8px 14px;border-radius:4px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer}
 button.go{background:var(--accent);color:var(--onaccent)}
@@ -104,6 +106,15 @@ body{margin:0}[hidden]{display:none!important}
     <label for="sIssue">Issue · גליון</label><input id="sIssue" dir="rtl" placeholder="גליון א'">
     <label for="sDate">Date · תאריך</label><input id="sDate" dir="rtl" placeholder="י&quot;ד טבת תשפ&quot;ז">
     <label for="sCats">Sections, one per line, in printing order</label><textarea id="sCats" dir="rtl" style="min-height:170px"></textarea>
+    <label for="coverFile">Front cover · your own design (a picture). Without one, a cover is made from the details above.</label><input id="coverFile" type="file" accept="image/*">
+    <div class="row" id="coverHas" hidden><img id="coverImg" alt="" class="thumb"><button type="button" id="coverDel" class="danger">Remove</button></div>
+    <label for="backFile">Back page · your own design (a picture)</label><input id="backFile" type="file" accept="image/*">
+    <div class="row" id="backHas" hidden><img id="backImg" alt="" class="thumb"><button type="button" id="backDel" class="danger">Remove</button></div>
+    <label for="sBackText">Or words for the back page</label><textarea id="sBackText" dir="rtl" class="short"></textarea>
+    <label for="sDvar">דבר מלכות</label><textarea id="sDvar" dir="rtl" class="short"></textarea>
+    <label for="sPsicha">פתח דבר</label><textarea id="sPsicha" dir="rtl" class="short"></textarea>
+    <label for="sMembers">שמות חברי המערכת (one per line)</label><textarea id="sMembers" dir="rtl" class="short"></textarea>
+    <label for="sDed">הקדשות (one per line)</label><textarea id="sDed" dir="rtl" class="short"></textarea>
     <label for="sPaper">Paper size</label>
     <select id="sPaper"><option value="letter">Letter 8.5 × 11</option><option value="half">Booklet 5.5 × 8.5</option><option value="a4">A4</option></select>
     <div class="row"><button id="bSettings">Save details</button><button class="go" id="bBook">Open koivetz to print</button></div>
@@ -133,7 +144,7 @@ async function paginate(D) {
     if (n === 15) return s + "טו"; if (n === 16) return s + "טז"; return s + ["","י","כ","ל","מ","נ","ס","ע","פ","צ"][Math.floor(n / 10)] + ["","א","ב","ג","ד","ה","ו","ז","ח","ט"][n % 10]; };
   try { await Promise.race([Promise.all([400,700,900].map(w => document.fonts.load(w + " 16px 'Frank Ruhl Libre'", "אבג"))), new Promise(r => setTimeout(r, 6000))]); } catch {}
   const out = document.getElementById("out"), long = [];
-  let page, content, main, notes, bodyPages = 0;
+  let page, content, main, notes, bodyPages = 0, turn, firstBody = null;
   const newPage = (number) => {
     page = make("div", "page"); content = make("div", "content"); main = make("div"); notes = make("div", "notes");
     content.append(main, notes); page.append(make("div", "head", D.title), content, make("div", "num", number ? heb(number) : ""));
@@ -143,8 +154,8 @@ async function paginate(D) {
   const over = () => main.offsetHeight + notes.offsetHeight > content.clientHeight + 1;
   const entries = []; let noteNo = 0;
 
-  function paragraph(tokens) {
-    let p = make("p"); main.append(p);
+  function paragraph(tokens, cls) {
+    let p = make("p", cls); main.append(p);
     for (const t of tokens) {
       const add = () => {
         if (t.note != null) {
@@ -166,28 +177,35 @@ async function paginate(D) {
       let carry = null;
       if (t.note != null && p.lastElementChild) { carry = p.lastElementChild; if (carry.tagName === "SUP") carry = null; else carry.remove(); }
       if (p.textContent) p.className = "split"; else p.remove();
-      next(); p = make("p"); main.append(p); if (carry) p.append(carry);
+      turn(); p = make("p", cls); main.append(p); if (carry) p.append(carry);
       add(); if (t.note != null) noteNo++;
     }
   }
 
-  next();
+  // front and back sections have no page number; every he'ora starts on a new page
+  const section = x => {
+    turn = () => newPage(0); noteNo = 0; turn(); main.append(make("h2", "cat", x.name));
+    for (const tokens of x.paras) paragraph(tokens, x.center ? "mid" : "");
+  };
+  D.front.forEach(section);
   let firstInCat = null;
   for (const h of D.list) {
-    const group = [];
-    if (h.cat !== firstInCat) { group.push(make("h2", "cat", h.cat)); firstInCat = h.cat; }
-    group.push(make("h1", "", h.title), make("div", "by", h.author), make("div", "role", h.role));
-    const room = make("div", "", ""); room.style.height = "5em";
-    main.append(...group, room);
-    const full = over(); room.remove();
-    if (full && main.children.length > group.length) { group.forEach(x => x.remove()); next(); main.append(...group); }
+    turn = next; noteNo = 0; turn();
+    if (!firstBody) firstBody = page;
+    if (h.cat !== firstInCat) { main.append(make("h2", "cat", h.cat)); firstInCat = h.cat; }
+    main.append(make("h1", "", h.title), make("div", "by", h.author), make("div", "role", h.role));
     entries.push({cat: h.cat, title: h.title, author: h.author, page: bodyPages});
-    noteNo = 0;
     for (const tokens of h.paras) paragraph(tokens);
+  }
+  D.tail.forEach(section);
+  if (D.back.img || D.back.text) {
+    const back = make("div", "page cover" + (D.back.img ? " art" : ""));
+    if (D.back.img) { const i = make("img"); i.src = D.back.img; back.append(i); }
+    else for (const line of D.back.text.split("\n")) back.append(make("div", "line", line));
+    out.append(back);
   }
 
   // table of contents is built last, when page numbers are known, and placed after the cover
-  const firstBody = out.querySelector(".page:not(.cover)");
   const tocPage = () => { newPage(0); out.insertBefore(page, firstBody); };
   tocPage(); main.append(make("h2", "cat", "תוכן הענינים"));
   let cat = null;
@@ -221,9 +239,16 @@ function buildBook(s, list) {
     }
     return out;
   };
+  const split = (text, every) => String(text || "").replace(/\r/g, "").split(every ? /\n/ : /\n\s*\n/).filter(p => p.trim()).map(tokenize);
+  const matter = (name, text, lines) => ({name, center: lines, paras: split(text, lines)});
+  const front = [matter("דבר מלכות", s.dvar), matter("פתח דבר", s.psicha), matter("חברי המערכת", s.members, true)].filter(x => x.paras.length);
+  const tail = [matter("הקדשות", s.dedications, true)].filter(x => x.paras.length);
+  const art = v => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v || "") ? v : "";
+  const cover = art(s.coverImg) ? `<div class="page cover art"><img src="${art(s.coverImg)}"></div>`
+    : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
   const sorted = cats.flatMap(c => list.filter(x => x.cat === c)).map(x => ({cat: x.cat, title: x.title, author: x.author, role: x.role || "",
-    paras: String(x.body).replace(/\r/g, "").split(/\n\s*\n/).filter(p => p.trim()).map(tokenize)}));
-  const data = JSON.stringify({title: s.title, list: sorted}).replace(/</g, "\\u003c");
+    paras: split(x.body)}));
+  const data = JSON.stringify({title: s.title, list: sorted, front, tail, back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
   const css = `@page{size:${w} ${h};margin:0}
 *{box-sizing:border-box}
 body{margin:0;background:#777;direction:rtl;font:${font}/1.55 "Frank Ruhl Libre","David",serif;color:#000}
@@ -249,13 +274,17 @@ h3{margin:1em 0 .3em;font-size:1.1em}
 .cover{text-align:center;justify-content:center}
 .cover h1{font-size:2.8em;line-height:1.2;margin:.3em 0}
 .bsd{position:absolute;top:${m};right:${m}}
+.art{padding:0}
+.art img{width:100%;height:100%;object-fit:contain}
+p.mid{text-align:center;margin-bottom:.2em}
+.line{min-height:1.5em}
 #bar{position:fixed;top:10px;left:10px;direction:ltr;background:#fff;padding:6px;font:15px sans-serif}
 #bar button{font-size:17px;padding:8px 18px}
 @media print{body{background:none}.page{margin:0}#bar{display:none}}`;
   return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(s.title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap">
 <style>${css}</style></head><body><div id="out">
-<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>
+${cover}
 </div><script>${paginate.toString()}
 paginate(${data});<\/script></body></html>`;
 }
@@ -266,6 +295,7 @@ const NEWCAT = "תורת כ\"ק אד\"ש";
 // the section was renamed: show older entries under the new name
 const renamed = o => ({...o, ...(o.cat === "תורת רבינו" ? {cat: NEWCAT} : {}), ...(o.cats ? {cats: o.cats.map(c => c === "תורת רבינו" ? NEWCAT : c)} : {})});
 const DEF = {title:"קובץ הערות וביאורים", place:"", issue:"", date:"", paper:"letter",
+  dvar:"", psicha:"", members:"", dedications:"", backText:"",
   cats:["גאולה ומשיח",NEWCAT,"נגלה","חסידות","הלכה ומנהג","שונות"]};
 let db = null, uid = null, editor = false;
 const canWrite = true;
@@ -288,9 +318,10 @@ function fillCats(keep) {
   $("fCat").replaceChildren(...cats.map(c => new Option(c, c)));
   if (cats.includes(cur)) $("fCat").value = cur;
 }
-const sKeys = {sTitle:"title", sPlace:"place", sIssue:"issue", sDate:"date", sPaper:"paper"};
+const sKeys = {sTitle:"title", sPlace:"place", sIssue:"issue", sDate:"date", sPaper:"paper",
+  sBackText:"backText", sDvar:"dvar", sPsicha:"psicha", sMembers:"members", sDed:"dedications"};
 let settingsTouched = false;
-$("book").addEventListener("input", () => settingsTouched = true);
+$("book").addEventListener("input", e => { if (e.target.type !== "file") settingsTouched = true; });
 function applySettings() {
   $("hTitle").textContent = S.title; $("hSub").textContent = [S.issue, S.date, S.place].filter(Boolean).join(" · ") || "הערות וביאורים";
   if (!settingsTouched) { for (const k in sKeys) $(k).value = S[sKeys[k]]; $("sCats").value = S.cats.join("\n"); }
@@ -515,19 +546,47 @@ function draw() {
   }
 }
 
+// cover pictures are shrunk to fit the database, and saved as soon as they are chosen
+const MAXIMG = 900000, pics = {cover: "", back: ""};
+function showPic(k) { $(k + "Has").hidden = !pics[k]; if (pics[k]) $(k + "Img").src = pics[k]; else $(k + "Img").removeAttribute("src"); }
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  for (let side = 2200; side > 300; side *= .8) {
+    const f = Math.min(1, side / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", .85);
+    if (url.length < MAXIMG) return url;
+  }
+  throw 0;
+}
+async function setPic(k, img) {
+  pics[k] = img; showPic(k);
+  if (!db || !editor) return;
+  try { await db.doc("settings/" + k).set({img}); say(img ? "Picture saved." : "Picture removed."); } catch (e) { fail(e); }
+}
+for (const k in pics) {
+  $(k + "File").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let img; try { img = await shrink(f); } catch { return say("Could not read that picture. Use a JPG or PNG."); }
+    e.target.value = ""; setPic(k, img);
+  };
+  $(k + "Del").onclick = () => setPic(k, "");
+}
 $("bSettings").onclick = async () => {
   if (!db || !editor) return say("Only the editor can save these for everyone. Download still uses what you typed.");
   try { const o = readSettings(); await db.doc("settings/main").set(o); settingsTouched = false; S = o; applySettings(); draw(); say("Details saved."); } catch (e) { fail(e); }
 };
 $("bBook").onclick = async () => {
   if (!approved.length) return say("Approve at least one he'ora first.");
-  const s = readSettings(), list = [...approved].sort((a, b) => a.order - b.order);
+  const s = {...readSettings(), coverImg: pics.cover, backImg: pics.back}, list = [...approved].sort((a, b) => a.order - b.order);
   const url = URL.createObjectURL(new Blob([buildBook(s, list)], {type: "text/html;charset=utf-8"}));
   if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = "koivetz.html"; a.click(); say("Downloaded koivetz.html. Open it and press Print."); }
 };
 
 function start() {
   const err = () => say("Could not load the he'oros. Check your connection and the Firestore rules.");
+  for (const k in pics) db.doc("settings/" + k).onSnapshot(x => { pics[k] = (x.exists && x.data().img) || ""; showPic(k); }, err);
   db.doc("settings/main").onSnapshot(x => { if (x.exists) { S = {...DEF, ...renamed(x.data())}; applySettings(); draw(); } }, err);
   const sources = {drafts: editor ? db.collection("drafts") : db.collection("drafts").where("uid", "==", uid), approved: db.collection("approved")};
   for (const col in sources) sources[col].onSnapshot(q => {
