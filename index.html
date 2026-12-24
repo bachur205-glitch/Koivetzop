@@ -81,9 +81,9 @@ body{margin:0}[hidden]{display:none!important}
     <label for="fFile">Upload a Word (.docx) or text file (fills the box below)</label>
     <input id="fFile" type="file" accept=".docx,.txt">
     <label for="fBody">The he'ora · ההערה</label>
-    <div class="row" style="margin:0 0 6px"><button id="bFoot" type="button">+ Footnote הערת שוליים</button><button id="bBold" type="button"><b>B</b> Bold</button></div>
+    <div class="row" style="margin:0 0 6px"><button id="bFoot" type="button">+ Footnote הערת שוליים</button><button id="bBold" type="button"><b>B</b> Bold</button><button id="bUnder" type="button"><u>U</u> Underline</button></div>
     <textarea id="fBody" dir="rtl" lang="he" spellcheck="true"></textarea>
-    <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**.</p>
+    <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**, underline is __like this__.</p>
     <div class="row">
       <button class="go" id="bSave">Save draft</button>
       <button id="bNew">Clear / new</button>
@@ -119,7 +119,7 @@ body{margin:0}[hidden]{display:none!important}
 <script>
 /*BUILD-START*/
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const bold = s => s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+const bold = s => s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/__([\s\S]+?)__/g, "<u>$1</u>");
 // Turns the simple markup into paragraphs. foot(html) returns what goes where the footnote was.
 function paras(body, foot) {
   return String(body || "").replace(/\r/g, "").split(/\n\s*\n/).filter(p => p.trim()).map(p =>
@@ -151,7 +151,8 @@ async function paginate(D) {
           const d = make("div", "note"); d.innerHTML = "<sup>" + (noteNo + 1) + "</sup> " + t.note; notes.append(d);
           return [s, d];
         }
-        const w = make(t.b ? "strong" : "span", "", t.w), sp = document.createTextNode(" ");
+        // the space between two underlined words is underlined too, so the line does not break up
+        const w = make(t.b ? "strong" : "span", t.u ? "u" : "", t.w), sp = make("span", t.u && p.lastElementChild?.classList.contains("u") ? "u" : "", " ");
         if (t.glue) p.append(w); else p.append(p.firstChild ? sp : "", w);
         return [w, sp];
       };
@@ -209,12 +210,13 @@ function buildBook(s, list) {
   list.forEach(x => { if (!cats.includes(x.cat)) cats.push(x.cat); });
   // split each paragraph into words and footnotes
   const tokenize = raw => {
-    const out = []; let b = false;
-    for (const part of raw.split(/(\{\{[\s\S]*?\}\}|\*\*)/)) {
+    const out = []; let b = false, u = false;
+    for (const part of raw.split(/(\{\{[\s\S]*?\}\}|\*\*|__)/)) {
       if (part === "**") { b = !b; continue; }
+      if (part === "__") { u = !u; continue; }
       if (part.startsWith("{{") && part.endsWith("}}")) { out.push({note: bold(esc(part.slice(2, -2).trim()))}); continue; }
       const glue = part && !/^\s/.test(part) && out.length && out[out.length - 1].note != null;
-      part.split(/\s+/).filter(Boolean).forEach((word, i) => out.push({w: word, b, glue: glue && i === 0}));
+      part.split(/\s+/).filter(Boolean).forEach((word, i) => out.push({w: word, b, u, glue: glue && i === 0}));
     }
     return out;
   };
@@ -232,6 +234,7 @@ body{margin:0;background:#777;direction:rtl;font:${font}/1.55 "Frank Ruhl Libre"
 p{margin:0 0 .6em;text-align:justify}
 p.split{margin:0;text-align-last:justify}
 sup{font-size:.65em;line-height:0}
+.u{text-decoration:underline;text-underline-offset:2px}
 .notes{font-size:.8em;line-height:1.4}
 .notes:not(:empty){border-top:.5pt solid #000;padding-top:4pt}
 .note{text-align:justify;margin-bottom:2pt}
@@ -314,6 +317,7 @@ function insert(before, after) {
 }
 $("bFoot").onclick = () => insert("{{", "}}");
 $("bBold").onclick = () => insert("**", "**");
+$("bUnder").onclick = () => insert("__", "__");
 
 // Word -> our simple markup, keeping paragraphs, bold and footnotes
 function fromDocxHtml(html) {
@@ -326,6 +330,7 @@ function fromDocxHtml(html) {
     if (c.tagName === "BR") return "\n";
     let t = walk(c, notes);
     if (notes && c.tagName === "STRONG" && t.trim() && !t.includes("{{")) t = "**" + t + "**";
+    if (notes && c.tagName === "U" && t.trim() && !t.includes("{{")) t = "__" + t + "__";
     if (/^(P|H\d|LI|TR)$/.test(c.tagName)) t += notes ? "\n\n" : " ";
     return t;
   }).join("");
@@ -341,7 +346,7 @@ $("fFile").onchange = async e => {
   try {
     if (/\.docx$/i.test(f.name)) {
       if (!window.mammoth) throw 0;
-      const r = await mammoth.convertToHtml({arrayBuffer: await f.arrayBuffer()});
+      const r = await mammoth.convertToHtml({arrayBuffer: await f.arrayBuffer()}, {styleMap: ["u => u"]});
       $("fBody").value = fromDocxHtml(r.value);
     } else if (/\.txt$/i.test(f.name)) $("fBody").value = await f.text();
     else throw 0;
