@@ -307,13 +307,13 @@ async function paginate(D) {
   }
   const bar = make("div"); bar.id = "bar";
   const b = make("button", "", "Print / הדפס"); b.onclick = () => print(); bar.append(b);
-  if (D.booklet) bar.append(make("div", "", "Booklet: print on Letter paper, landscape, both sides, flip on SHORT edge. Keep the sheets in order, cover outside, fold in half and staple."));
+  if (D.booklet) bar.append(make("div", "", "Booklet: print on Letter paper, landscape, both sides, flip on SHORT edge. Keep the sheets in order, " + (D.draft ? "first page" : "cover") + " outside, fold in half and staple."));
   if (long.length) bar.append(make("div", "", "Check page(s) " + long.map(heb).join(", ") + ": a footnote is too long to fit."));
   document.body.append(bar);
 }
 function buildBook(s, list) {
   const [w, h, m, font] = {letter:["8.5in","11in","0.8in","13pt"], half:["5.5in","8.5in","0.5in","11.5pt"], booklet:["5.5in","8.5in","0.5in","11.5pt"], a4:["210mm","297mm","20mm","13pt"]}[s.paper] || ["8.5in","11in","0.8in","13pt"];
-  const booklet = s.paper === "booklet" && !s.draft;
+  const booklet = s.paper === "booklet";
   const cats = [...s.cats];
   list.forEach(x => { if (!cats.includes(x.cat)) cats.push(x.cat); });
   // split each paragraph into words and footnotes
@@ -641,6 +641,7 @@ function draw() {
   if (!noteTyping) {
     D.replaceChildren();
     if (!drafts.length) D.append(el("div", "empty", loaded.drafts ? "No drafts waiting. Write or upload one in the כתיבה tab." : "Drafts will show here."));
+    if (drafts.length) D.append(draftChoice());
     if (drafts.length > 1) { const r = el("div", "row"); r.style.marginBottom = "12px"; r.append(btn("Print all drafts · הדפס הכל", () => printDrafts(drafts, "טיוטות · " + S.title))); D.append(r); }
     for (const h of [...drafts].sort((a, b) => b.updated - a.updated)) {
       const [a, r] = card(h);
@@ -770,9 +771,21 @@ function openPrint(html, name) {
   const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
   if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = name; a.click(); say("Downloaded " + name + ". Open it and press Print."); }
 }
-// drafts print as they are: no cover, front pages or contents, and marked טיוטה
+// drafts print as they are: no cover, front pages or contents, and marked טיוטה.
+// Writers have no Print tab, so booklet or full pages is chosen on the Drafts tab itself.
+const draftBooklet = () => { let v; try { v = localStorage.getItem("kv-draft-print"); } catch {} return v ? v === "booklet" : S.paper === "booklet"; };
+function draftChoice() {
+  const label = el("label", "", "Print drafts as"), pick = el("select");
+  pick.id = "dPrint"; label.htmlFor = pick.id;
+  pick.append(new Option("Regular pages", "pages"), new Option("Booklet · חוברת (folded Letter paper)", "booklet"));
+  pick.value = draftBooklet() ? "booklet" : "pages";
+  pick.onchange = () => { try { localStorage.setItem("kv-draft-print", pick.value); } catch {} };
+  const box = el("div"); box.style.marginBottom = "12px"; box.append(label, pick); return box;
+}
 function printDrafts(list, title) {
-  const s = {title, draft: true, paper: S.paper, cats: S.cats};
+  const pick = $("dPrint"), booklet = pick ? pick.value === "booklet" : draftBooklet();
+  const paper = booklet ? "booklet" : S.paper === "booklet" ? "letter" : S.paper;
+  const s = {title, draft: true, paper, cats: S.cats};
   openPrint(buildBook(s, [...list].sort((a, b) => a.updated - b.updated)), "drafts.html");
 }
 
