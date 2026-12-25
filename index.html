@@ -132,7 +132,12 @@ body{margin:0}[hidden]{display:none!important}
     <label for="dvarFile">דבר מלכות · Upload a sicha (PDF or Word .docx)</label><input id="dvarFile" type="file" accept=".docx,.pdf">
     <div class="row" id="dvarHas" hidden><span id="dvarThumbs" class="row" style="margin:0"></span><button type="button" id="dvarDel" class="danger">Remove the sicha PDF</button></div>
     <label for="sDvar">Text of the sicha (a Word file fills this box. A PDF prints as it looks, instead of this text.)</label><textarea id="sDvar" dir="rtl" class="short"></textarea>
-    <label for="sPsicha">פתח דבר</label><textarea id="sPsicha" dir="rtl" class="short"></textarea>
+    <label for="sPsicha">פתח דבר</label>
+    <div class="row" style="margin:0 0 6px"><button id="pFoot" type="button">+ Footnote הערת שוליים</button><button id="pBold" type="button"><b>B</b> Bold</button><button id="pUnder" type="button"><u>U</u> Underline</button><button id="pCenter" type="button">Center מרכז</button><button id="pSpell" type="button">Spell check בדיקת איות</button></div>
+    <textarea id="sPsicha" dir="rtl" lang="he" spellcheck="true"></textarea>
+    <article id="spellP" hidden></article>
+    <label for="sSign">Signed at the end of פתח דבר</label><input id="sSign" dir="rtl" placeholder='המערכת'>
+    <label for="sSignDate">Date lines under the signature (empty: the Date above)</label><textarea id="sSignDate" dir="rtl" class="short" placeholder='ימות המשיח,&#10;י"א שבט ה&#39;תשפ"א&#10;קווינס, נ.י.'></textarea>
     <label for="sMembers">שמות חברי המערכת (one per line)</label><textarea id="sMembers" dir="rtl" class="short"></textarea>
     <label for="sAdd">הוספות</label><textarea id="sAdd" dir="rtl" class="short"></textarea>
     <label for="sDed">הקדשות (one per line)</label><textarea id="sDed" dir="rtl" class="short"></textarea>
@@ -196,7 +201,8 @@ async function paginate(D) {
     String(name || "").split(/\s+/).filter(Boolean).forEach((w, i) => d.append(i ? " " : "", make(/['"׳״]/.test(w) || w === "הרב" ? "span" : "b", "", w)));
     return d;
   };
-  const over = () => main.offsetHeight + notes.offsetHeight > content.clientHeight + 1;
+  let reserve = 0;
+  const over = () => main.offsetHeight + notes.offsetHeight + reserve > content.clientHeight + 1;
   const entries = []; let noteNo = 0;
 
   // how much of the paragraph's width its bottom line of words covers (before it is stretched)
@@ -206,11 +212,13 @@ async function paginate(D) {
     return {count: line.length, fill: (box.right - Math.min(...line.map(r => r.left))) / box.width};
   };
 
-  function paragraph(tokens, cls) {
+  // room: height to keep free under the last words, so a signature is not left alone on a page
+  function paragraph(tokens, cls, room = 0) {
     if (tokens[0] && tokens[0].mid) { cls = "ctr"; tokens = tokens.slice(1); }
     let p = make("p", cls), placed = []; main.append(p);
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
+      reserve = i >= tokens.length - 15 ? room : 0;
       const add = () => {
         if (t.note != null) {
           const s = make("sup", "", noteNo + 1); p.append(s);
@@ -251,8 +259,15 @@ async function paginate(D) {
 
   // front and back sections have no page number; every he'ora starts on a new page
   const section = x => {
-    turn = () => newPage(0); noteNo = 0; turn(); if (!x.bare) main.append(frame(x.name));
-    for (const tokens of x.paras) paragraph(tokens, x.center ? "mid" : "");
+    turn = () => newPage(0); noteNo = 0; turn(); if (!x.bare) main.append(x.plain ? make("h2", "title", x.name) : frame(x.name));
+    let sig = null, room = 0;
+    if (x.sign) {
+      sig = make("div", "sig"); sig.append(make("b", "", x.sign.name), ...x.sign.lines.map(l => make("div", "", l)));
+      main.append(sig); room = sig.offsetHeight; sig.remove();
+    }
+    x.paras.forEach((tokens, i) => paragraph(tokens, x.center ? "mid" : "", i === x.paras.length - 1 ? room : 0));
+    reserve = 0;
+    if (sig) { main.append(sig); if (over()) { sig.remove(); turn(); main.append(sig); } }
   };
   for (const src of D.dvar || []) {
     const sheet = make("div", "page art"), i = make("img"); i.src = src; sheet.append(i); out.append(sheet);
@@ -335,7 +350,7 @@ function buildBook(s, list) {
   const art = v => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v || "") ? v : "";
   const matter = (name, text, lines) => ({name, center: lines, paras: split(text, lines)});
   const dvarPages = (s.dvarImgs || []).map(art).filter(Boolean);
-  const front = [matter("דבר מלכות", dvarPages.length ? "" : s.dvar), matter("פתח דבר", s.psicha), matter("חברי המערכת", s.members, true)].filter(x => x.paras.length);
+  const front = [matter("דבר מלכות", dvarPages.length ? "" : s.dvar), {...matter("פתח דבר", s.psicha), plain: true, sign: {name: String(s.sign || "").trim() || "המערכת", lines: String(s.signDate || s.date || "").split("\n").map(x => x.trim()).filter(Boolean)}}, matter("חברי המערכת", s.members, true)].filter(x => x.paras.length);
   const tail = [matter("הוספות", s.hosafos), {...matter("הקדשות", s.dedications, true), bare: true}].filter(x => x.paras.length);
   const cover = art(s.coverImg) ? `<div class="page cover art"><img src="${art(s.coverImg)}"></div>`
     : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
@@ -358,6 +373,10 @@ sup{font-size:.65em;line-height:0}
 .notes:not(:empty)::before{content:"";display:block;width:45%;border-top:1pt solid #000;margin-bottom:4pt}
 .note{text-align:justify;margin-bottom:2pt}
 h1{font-size:1.7em;font-weight:900;text-align:center;margin:.3em 0 .5em}
+.title{font-size:2.1em;font-weight:900;text-align:center;margin:0 0 .8em}
+.sig{display:flow-root;padding-top:.4em;line-height:1.35}
+.sig b{display:block;text-align:left;font-size:1.3em;font-weight:900;margin-bottom:.8em}
+.sig div{text-align:right}
 .frame{position:relative;margin:0 0 1.2em}
 .frame svg{display:block;width:100%;aspect-ratio:444/234}
 .frame h2{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:2em;font-weight:900}
@@ -395,7 +414,7 @@ const NEWCAT = "תורת כ\"ק אד\"ש";
 // the section was renamed: show older entries under the new name
 const renamed = o => ({...o, ...(o.cat === "תורת רבינו" ? {cat: NEWCAT} : {}), ...(o.cats ? {cats: o.cats.map(c => c === "תורת רבינו" ? NEWCAT : c)} : {})});
 const DEF = {title:"קובץ הערות וביאורים", place:"", issue:"", date:"", paper:"letter",
-  dvar:"", psicha:"", members:"", dedications:"", hosafos:"", backText:"",
+  dvar:"", psicha:"", sign:"", signDate:"", members:"", dedications:"", hosafos:"", backText:"",
   cats:["גאולה ומשיח",NEWCAT,"נגלה","חסידות","הלכה ומנהג","שונות"]};
 let db = null, uid = null, editor = false;
 const canWrite = true;
@@ -423,7 +442,7 @@ function fillCats(keep) {
   if (cats.includes(cur)) $("fCat").value = cur;
 }
 const sKeys = {sTitle:"title", sPlace:"place", sIssue:"issue", sDate:"date", sPaper:"paper",
-  sBackText:"backText", sDvar:"dvar", sPsicha:"psicha", sMembers:"members", sDed:"dedications", sAdd:"hosafos"};
+  sBackText:"backText", sDvar:"dvar", sPsicha:"psicha", sSign:"sign", sSignDate:"signDate", sMembers:"members", sDed:"dedications", sAdd:"hosafos"};
 let settingsTouched = false;
 $("book").addEventListener("input", e => { if (e.target.type !== "file") settingsTouched = true; });
 function applySettings() {
@@ -454,11 +473,13 @@ applySettings();
 function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("preview").hidden = $("spell").hidden = true; $("bSave").textContent = "Save draft"; keepLocal(); }
 $("bNew").onclick = resetForm;
 
-function insert(before, after) {
-  const t = $("fBody"), a = t.selectionStart, b = t.selectionEnd, mid = t.value.slice(a, b);
+// the input event saves the he'ora box locally, or marks the print details as changed
+const changed = t => t.dispatchEvent(new Event("input", {bubbles: true}));
+function insert(before, after, t = $("fBody")) {
+  const a = t.selectionStart, b = t.selectionEnd, mid = t.value.slice(a, b);
   t.setRangeText(before + mid + after, a, b, "end");
   if (!mid) t.selectionStart = t.selectionEnd = a + before.length;
-  t.focus(); keepLocal();
+  t.focus(); changed(t);
 }
 $("bFoot").onclick = () => insert("{{", "}}");
 $("bBold").onclick = () => insert("**", "**");
@@ -474,10 +495,15 @@ function toggleCenter(v, a, b) {
   const head = v.slice(0, from).replace(/\s+$/, ""), tail = v.slice(to).replace(/^\s+/, ""), start = (head ? head + "\n\n" : "") + block;
   return {value: start + (tail ? "\n\n" + tail : ""), at: start.length - 2};
 }
-$("bCenter").onclick = () => {
-  const t = $("fBody"), top = t.scrollTop, r = toggleCenter(t.value, t.selectionStart, t.selectionEnd);
-  t.value = r.value; t.focus(); t.selectionStart = t.selectionEnd = r.at; t.scrollTop = top; keepLocal();
-};
+function center(t) {
+  const top = t.scrollTop, r = toggleCenter(t.value, t.selectionStart, t.selectionEnd);
+  t.value = r.value; t.focus(); t.selectionStart = t.selectionEnd = r.at; t.scrollTop = top; changed(t);
+}
+$("bCenter").onclick = () => center($("fBody"));
+$("pFoot").onclick = () => insert("{{", "}}", $("sPsicha"));
+$("pBold").onclick = () => insert("**", "**", $("sPsicha"));
+$("pUnder").onclick = () => insert("__", "__", $("sPsicha"));
+$("pCenter").onclick = () => center($("sPsicha"));
 
 // Word -> our simple markup, keeping paragraphs, bold and footnotes
 function fromDocxHtml(html) {
@@ -561,11 +587,10 @@ async function loadChecker() {
   const [aff, dic] = await Promise.all(DICT.map(async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.text(); }));
   return checker = makeChecker(aff, dic);
 }
-async function spellCheck() {
-  const box = $("spell"); box.hidden = false; box.textContent = "Loading the dictionary…";
+async function spellCheck(t, box) { box.hidden = false; box.textContent = "Loading the dictionary…";
   try { await loadChecker(); } catch { box.textContent = "The dictionary did not load. Check your connection and try again."; return; }
   const known = mine(), bad = new Set();
-  for (let w of $("fBody").value.match(hebWords) || []) {
+  for (let w of t.value.match(hebWords) || []) {
     w = w.replace(/^["'׳״]+|["'׳״]+$/g, "");
     const plain = w.replace(/[\u0591-\u05C7]/g, "");
     // abbreviations and single letters are skipped
@@ -579,7 +604,7 @@ async function spellCheck() {
     row.append(el("b", "", w));
     for (const s of checker.suggest(w.replace(/[\u0591-\u05C7]/g, ""))) {
       const b = el("button", "", s); b.type = "button";
-      b.onclick = () => { $("fBody").value = $("fBody").value.replace(hebWords, m => m.replace(w, x => m.replace(/^["'׳״]+|["'׳״]+$/g, "") === w ? s : x)); keepLocal(); row.remove(); };
+      b.onclick = () => { t.value = t.value.replace(hebWords, m => m.replace(w, x => m.replace(/^["'׳״]+|["'׳״]+$/g, "") === w ? s : x)); changed(t); row.remove(); };
       row.append(b);
     }
     const ig = el("button", "", "✓ It's correct"); ig.type = "button"; ig.dir = "ltr";
@@ -587,7 +612,8 @@ async function spellCheck() {
     row.append(ig); box.append(row);
   }
 }
-$("bSpell").onclick = spellCheck;
+$("bSpell").onclick = () => spellCheck($("fBody"), $("spell"));
+$("pSpell").onclick = () => spellCheck($("sPsicha"), $("spellP"));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function render(h, box) {
   const notes = [];
@@ -826,7 +852,7 @@ function refresh() {
 }
 function leaveKv() {
   unsubs.forEach(f => f()); unsubs = [];
-  pid = null; editing = null; settingsTouched = false; S = {...DEF};
+  pid = null; editing = null; settingsTouched = false; $("spellP").hidden = true; S = {...DEF};
   for (const k in pics) { pics[k] = ""; showPic(k); }
   for (const u of [ded, dvar]) { u.pages.length = 0; u.show(); }
   for (const k in sKeys) $(k).value = S[sKeys[k]];
