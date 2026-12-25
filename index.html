@@ -44,6 +44,14 @@ article h3{font:700 21px/1.3 var(--serif);margin:0}
 .note{color:var(--bad);font-size:14px;margin-top:6px}
 .text{font:17px/1.75 var(--serif);text-align:justify;overflow-wrap:anywhere}
 .text sup{color:var(--accent)}
+.text p.ctr{text-align:center}
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:12px 0}
+.folder{position:relative;margin-top:14px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:0 6px 6px 6px;display:flex;flex-direction:column}
+.folder::before{content:"";position:absolute;top:-14px;right:-1px;width:44%;height:11px;background:var(--gold);border-radius:6px 6px 0 0}
+.folder button.open{border:0;text-align:center;padding:22px 10px 16px;color:var(--fg);font:700 20px/1.35 var(--serif);flex:1;overflow-wrap:anywhere}
+.folder button.open span{display:block;font:14px var(--ui);color:var(--mute);margin-top:4px}
+.folder button.danger{margin:0 10px 10px}
+#bBack{display:block;margin:0 auto 10px;border-color:var(--gold);color:var(--onspine)}
 .foot{border-top:1px solid var(--line);font-size:14px;margin-top:10px;padding-top:6px}
 summary{cursor:pointer;color:var(--accent);margin-top:8px;font-size:14px;font-weight:600}
 h2{font:700 22px var(--serif);border-bottom:2px solid var(--gold);margin:22px 0 10px}
@@ -57,6 +65,7 @@ body{margin:0}[hidden]{display:none!important}
 <header><div class="wrap">
   <h1 id="hTitle" dir="rtl">קובץ הערות</h1>
   <p id="hSub" dir="rtl">הערות וביאורים</p>
+  <button type="button" id="bBack" hidden>כל הקבצים · All koivtzim</button>
   <nav dir="rtl" role="tablist" hidden>
     <button role="tab" data-tab="write"><b>כתיבה</b>Write</button>
     <button role="tab" data-tab="drafts"><b>טיוטות</b><span id="nD">Drafts</span></button>
@@ -67,6 +76,15 @@ body{margin:0}[hidden]{display:none!important}
 
 <main class="wrap">
   <div id="status" role="status" hidden></div>
+
+  <section id="folders" hidden>
+    <h2 dir="rtl">הקבצים · Choose a koivetz</h2>
+    <div class="folders" id="folderList" dir="rtl"></div>
+    <div id="newKv" hidden>
+      <label for="nName">New koivetz · קובץ חדש</label><input id="nName" dir="auto" maxlength="100">
+      <div class="row"><button id="bNewKv" type="button">+ Add koivetz</button></div>
+    </div>
+  </section>
 
   <section id="login">
     <form id="fLogin">
@@ -84,9 +102,9 @@ body{margin:0}[hidden]{display:none!important}
     <label for="fFile">Upload a Word (.docx) or text file (fills the box below)</label>
     <input id="fFile" type="file" accept=".docx,.txt">
     <label for="fBody">The he'ora · ההערה</label>
-    <div class="row" style="margin:0 0 6px"><button id="bFoot" type="button">+ Footnote הערת שוליים</button><button id="bBold" type="button"><b>B</b> Bold</button><button id="bUnder" type="button"><u>U</u> Underline</button></div>
+    <div class="row" style="margin:0 0 6px"><button id="bFoot" type="button">+ Footnote הערת שוליים</button><button id="bBold" type="button"><b>B</b> Bold</button><button id="bUnder" type="button"><u>U</u> Underline</button><button id="bCenter" type="button">Center מרכז</button></div>
     <textarea id="fBody" dir="rtl" lang="he" spellcheck="true"></textarea>
-    <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**, underline is __like this__.</p>
+    <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**, underline is __like this__, centered is ==like this== on its own line.</p>
     <div class="row">
       <button class="go" id="bSave">Save draft</button>
       <button id="bNew">Clear / new</button>
@@ -111,7 +129,9 @@ body{margin:0}[hidden]{display:none!important}
     <label for="backFile">Back page · your own design (a picture)</label><input id="backFile" type="file" accept="image/*">
     <div class="row" id="backHas" hidden><img id="backImg" alt="" class="thumb"><button type="button" id="backDel" class="danger">Remove</button></div>
     <label for="sBackText">Or words for the back page</label><textarea id="sBackText" dir="rtl" class="short"></textarea>
-    <label for="sDvar">דבר מלכות</label><textarea id="sDvar" dir="rtl" class="short"></textarea>
+    <label for="dvarFile">דבר מלכות · Upload a sicha (PDF or Word .docx)</label><input id="dvarFile" type="file" accept=".docx,.pdf">
+    <div class="row" id="dvarHas" hidden><span id="dvarThumbs" class="row" style="margin:0"></span><button type="button" id="dvarDel" class="danger">Remove the sicha PDF</button></div>
+    <label for="sDvar">Text of the sicha (a Word file fills this box. A PDF prints as it looks, instead of this text.)</label><textarea id="sDvar" dir="rtl" class="short"></textarea>
     <label for="sPsicha">פתח דבר</label><textarea id="sPsicha" dir="rtl" class="short"></textarea>
     <label for="sMembers">שמות חברי המערכת (one per line)</label><textarea id="sMembers" dir="rtl" class="short"></textarea>
     <label for="sAdd">הוספות</label><textarea id="sAdd" dir="rtl" class="short"></textarea>
@@ -137,10 +157,15 @@ body{margin:0}[hidden]{display:none!important}
 /*BUILD-START*/
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const bold = s => s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/__([\s\S]+?)__/g, "<u>$1</u>");
+// a whole paragraph written ==like this== is centered
+const CENTER = /^==([\s\S]*)==$/;
 // Turns the simple markup into paragraphs. foot(html) returns what goes where the footnote was.
 function paras(body, foot) {
-  return String(body || "").replace(/\r/g, "").split(/\n\s*\n/).filter(p => p.trim()).map(p =>
-    "<p>" + bold(esc(p.trim())).replace(/\s*\{\{([\s\S]*?)\}\}/g, (m, f) => foot(f.trim())).replace(/\n/g, "<br>") + "</p>").join("");
+  return String(body || "").replace(/\r/g, "").split(/\n\s*\n/).filter(p => p.trim()).map(p => {
+    const m = CENTER.exec(p.trim()), t = m ? m[1].trim() : p.trim();
+    if (!t) return "";
+    return (m ? '<p class="ctr">' : "<p>") + bold(esc(t)).replace(/\s*\{\{([\s\S]*?)\}\}/g, (x, f) => foot(f.trim())).replace(/\n/g, "<br>") + "</p>";
+  }).join("");
 }
 // Runs inside the downloaded file: fills real pages, footnotes at the bottom of their own page.
 async function paginate(D) {
@@ -175,6 +200,7 @@ async function paginate(D) {
   const entries = []; let noteNo = 0;
 
   function paragraph(tokens, cls) {
+    if (tokens[0] && tokens[0].mid) { cls = "ctr"; tokens = tokens.slice(1); }
     let p = make("p", cls); main.append(p);
     for (const t of tokens) {
       const add = () => {
@@ -196,7 +222,7 @@ async function paginate(D) {
       // a footnote number never starts a page on its own: take its word along
       let carry = null;
       if (t.note != null && p.lastElementChild) { carry = p.lastElementChild; if (carry.tagName === "SUP") carry = null; else carry.remove(); }
-      if (p.textContent) p.className = "split"; else p.remove();
+      if (p.textContent) p.className = cls === "ctr" ? "ctr part" : "split"; else p.remove();
       turn(); p = make("p", cls); main.append(p); if (carry) p.append(carry);
       add(); if (t.note != null) noteNo++;
     }
@@ -207,6 +233,9 @@ async function paginate(D) {
     turn = () => newPage(0); noteNo = 0; turn(); if (!x.bare) main.append(frame(x.name));
     for (const tokens of x.paras) paragraph(tokens, x.center ? "mid" : "");
   };
+  for (const src of D.dvar || []) {
+    const sheet = make("div", "page art"), i = make("img"); i.src = src; sheet.append(i); out.append(sheet);
+  }
   D.front.forEach(section);
   let firstInCat = null;
   for (const h of D.list) {
@@ -262,16 +291,20 @@ function buildBook(s, list) {
     }
     return out;
   };
-  const split = (text, every) => String(text || "").replace(/\r/g, "").split(every ? /\n/ : /\n\s*\n/).filter(p => p.trim()).map(tokenize);
-  const matter = (name, text, lines) => ({name, center: lines, paras: split(text, lines)});
-  const front = [matter("דבר מלכות", s.dvar), matter("פתח דבר", s.psicha), matter("חברי המערכת", s.members, true)].filter(x => x.paras.length);
-  const tail = [matter("הוספות", s.hosafos), {...matter("הקדשות", s.dedications, true), bare: true}].filter(x => x.paras.length);
+  const split = (text, every) => String(text || "").replace(/\r/g, "").split(every ? /\n/ : /\n\s*\n/).filter(p => p.trim()).map(p => {
+    const m = CENTER.exec(p.trim());
+    return !m ? tokenize(p) : m[1].trim() ? [{mid: true}, ...tokenize(m[1].trim())] : [];
+  }).filter(t => t.length);
   const art = v => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v || "") ? v : "";
+  const matter = (name, text, lines) => ({name, center: lines, paras: split(text, lines)});
+  const dvarPages = (s.dvarImgs || []).map(art).filter(Boolean);
+  const front = [matter("דבר מלכות", dvarPages.length ? "" : s.dvar), matter("פתח דבר", s.psicha), matter("חברי המערכת", s.members, true)].filter(x => x.paras.length);
+  const tail = [matter("הוספות", s.hosafos), {...matter("הקדשות", s.dedications, true), bare: true}].filter(x => x.paras.length);
   const cover = art(s.coverImg) ? `<div class="page cover art"><img src="${art(s.coverImg)}"></div>`
     : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
   const sorted = cats.flatMap(c => list.filter(x => x.cat === c)).map(x => ({cat: x.cat, title: x.title, author: x.author, role: x.role || "",
     paras: split(x.body)}));
-  const data = JSON.stringify({title: s.title, list: sorted, front, tail, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
+  const data = JSON.stringify({title: s.title, list: sorted, front, tail, dvar: dvarPages, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
   const css = `@page{size:${w} ${h};margin:0}
 *{box-sizing:border-box}
 body{margin:0;background:#777;direction:rtl;font-weight:500;font-size:${font};line-height:1.55;font-family:"Frank Ruhl Libre","David",serif;color:#000}
@@ -303,6 +336,8 @@ h3{margin:1em 0 .3em;font-size:1.1em}
 .art{padding:0}
 .art img{width:100%;height:100%;object-fit:contain}
 p.mid{text-align:center;margin-bottom:.2em}
+p.ctr{text-align:center}
+p.ctr.part{margin:0}
 .line{min-height:1.5em}
 #bar{position:fixed;top:10px;left:10px;direction:ltr;background:#fff;padding:6px;font:15px sans-serif}
 #bar button{font-size:17px;padding:8px 18px}
@@ -326,10 +361,14 @@ const DEF = {title:"קובץ הערות וביאורים", place:"", issue:"", d
 let db = null, uid = null, editor = false;
 const canWrite = true;
 let S = {...DEF}, drafts = [], approved = [], editing = null, loaded = {};
+// each koivetz has its own he'oros and print details. "main" is the one from before there were folders.
+let pid = null, mainS = {...DEF}, projects = [], projectsLoaded = false, allDrafts = [], allApproved = [], unsubs = [];
+const inKv = h => (h.project || "main") === pid;
+const setId = (name, p = pid) => p === "main" ? name : p + "_" + name;
 
 function say(msg) { $("status").textContent = msg; $("status").hidden = !msg; if (msg) { clearTimeout(say.t); say.t = setTimeout(() => $("status").hidden = true, 7000); } }
 function show(tab) {
-  if (!uid) return;
+  if (!uid || !pid) return;
   if (tab === "book" && !editor) tab = "write";
   if (!["write","drafts","approved","book"].includes(tab)) tab = "write";
   for (const t of ["write","drafts","approved","book"]) $(t).hidden = t !== tab;
@@ -359,14 +398,22 @@ const readSettings = () => { const o = {}; for (const k in sKeys) o[sKeys[k]] = 
 
 // local unsent text, so a closed tab loses nothing
 const fields = ["fTitle","fAuthor","fCat","fBody","fRole"];
-const keepLocal = () => { try { localStorage.setItem("kv-form", JSON.stringify({uid, editing, v: fields.map(f => $(f).value)})); } catch {} };
+const formKey = () => pid === "main" ? "kv-form" : "kv-form-" + pid;
+const keepLocal = () => { if (!pid) return; try { localStorage.setItem(formKey(), JSON.stringify({uid, editing, v: fields.map(f => $(f).value)})); } catch {} };
+function loadLocal() {
+  editing = null; fields.forEach(f => { if (f !== "fCat") $(f).value = ""; }); $("fFile").value = ""; $("preview").hidden = $("spell").hidden = true;
+  try {
+    const k = JSON.parse(localStorage.getItem(formKey()));
+    // an unsent draft left by someone else on a shared computer is not shown
+    if (k && (!k.uid || k.uid === uid)) { editing = k.editing; fields.forEach((f, i) => { if (f === "fCat") fillCats(renamed({cat: k.v[i]}).cat); else $(f).value = k.v[i] || ""; }); }
+  } catch {}
+  $("bSave").textContent = editing ? "Save changes" : "Save draft";
+}
 fields.forEach(f => $(f).addEventListener("input", keepLocal));
 applySettings();
-try { const k = JSON.parse(localStorage.getItem("kv-form")); if (k) { editing = k.editing; fields.forEach((f, i) => { if (f === "fCat") fillCats(renamed({cat: k.v[i]}).cat); else $(f).value = k.v[i] || ""; }); } } catch {}
 
 function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("preview").hidden = $("spell").hidden = true; $("bSave").textContent = "Save draft"; keepLocal(); }
 $("bNew").onclick = resetForm;
-if (editing) $("bSave").textContent = "Save changes";
 
 function insert(before, after) {
   const t = $("fBody"), a = t.selectionStart, b = t.selectionEnd, mid = t.value.slice(a, b);
@@ -377,6 +424,21 @@ function insert(before, after) {
 $("bFoot").onclick = () => insert("{{", "}}");
 $("bBold").onclick = () => insert("**", "**");
 $("bUnder").onclick = () => insert("__", "__");
+// centers the line(s) at the cursor as their own paragraph, or un-centers a centered one
+function toggleCenter(v, a, b) {
+  let p0 = 0, p1 = v.length;
+  for (const m of v.matchAll(/\n[ \t]*\n/g)) { if (m.index + m[0].length <= a) p0 = m.index + m[0].length; else if (m.index >= a) { p1 = m.index; break; } }
+  const para = v.slice(p0, p1).trim();
+  if (para.length >= 4 && CENTER.test(para)) { const t = para.slice(2, -2); return {value: v.slice(0, p0) + t + v.slice(p1), at: p0 + t.length}; }
+  const from = a ? v.lastIndexOf("\n", a - 1) + 1 : 0, nl = v.indexOf("\n", b > a && v[b - 1] === "\n" ? b - 1 : b), to = nl < 0 ? v.length : nl;
+  const block = v.slice(from, to).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => CENTER.test(x) ? x : "==" + x + "==").join("\n\n") || "====";
+  const head = v.slice(0, from).replace(/\s+$/, ""), tail = v.slice(to).replace(/^\s+/, ""), start = (head ? head + "\n\n" : "") + block;
+  return {value: start + (tail ? "\n\n" + tail : ""), at: start.length - 2};
+}
+$("bCenter").onclick = () => {
+  const t = $("fBody"), top = t.scrollTop, r = toggleCenter(t.value, t.selectionStart, t.selectionEnd);
+  t.value = r.value; t.focus(); t.selectionStart = t.selectionEnd = r.at; t.scrollTop = top; keepLocal();
+};
 
 // Word -> our simple markup, keeping paragraphs, bold and footnotes
 function fromDocxHtml(html) {
@@ -505,7 +567,7 @@ $("bSave").onclick = async () => {
   try {
     const old = editing && (editing.col === "drafts" ? drafts : approved).find(x => x.id === editing.id);
     if (old) { const {id, ...rest} = old; await db.doc(editing.col + "/" + id).set({...rest, ...h, note: ""}); }
-    else await db.collection("drafts").add({...h, uid, note: ""});
+    else await db.collection("drafts").add({...h, ...(pid === "main" ? {} : {project: pid}), uid, note: ""});
     say(old && editing.col === "approved" ? "Approved he'ora updated." : "Saved in טיוטות.");
     resetForm();
   } catch (e) { fail(e); }
@@ -589,74 +651,156 @@ async function shrink(file) {
 async function setPic(k, img) {
   pics[k] = img; showPic(k);
   if (!db || !editor) return;
-  try { await db.doc("settings/" + k).set({img}); say(img ? "Picture saved." : "Picture removed."); } catch (e) { fail(e); }
+  try { await db.doc("settings/" + setId(k)).set({img}); say(img ? "Picture saved." : "Picture removed."); } catch (e) { fail(e); }
 }
 for (const k in pics) {
   $(k + "File").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
+    const at = pid;
     let img; try { img = await shrink(f); } catch { return say("Could not read that picture. Use a JPG or PNG."); }
-    e.target.value = ""; setPic(k, img);
+    e.target.value = ""; if (pid === at) setPic(k, img);
   };
   $(k + "Del").onclick = () => setPic(k, "");
 }
-// Word text goes into the box above. A PDF is printed as it looks, one picture per page.
-const MAXDED = 6, dedPages = [];
-function showDed() {
-  const list = dedPages.filter(Boolean); $("dedHas").hidden = !list.length;
-  $("dedThumbs").replaceChildren(...list.map(src => { const i = el("img", "thumb"); i.src = src; i.alt = ""; return i; }));
+// Word text goes into the box below. A PDF is printed as it looks, one picture per page.
+function upload(key, box, max, label) {
+  const pages = [];
+  const show = () => {
+    const list = pages.filter(Boolean); $(key + "Has").hidden = !list.length;
+    $(key + "Thumbs").replaceChildren(...list.map(src => { const i = el("img", "thumb"); i.src = src; i.alt = ""; return i; }));
+  };
+  const save = async () => {
+    show();
+    if (!db || !editor) return;
+    const at = pid, now = [...pages];
+    try {
+      say("Saving…");
+      for (let i = 0; i < max; i++) await db.doc("settings/" + setId(key + i, at)).set({img: now[i] || ""});
+      say(label + " saved.");
+    } catch (e) { fail(e); }
+  };
+  $(key + "Del").onclick = () => { pages.length = 0; save(); };
+  $(key + "File").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const at = pid;
+    try {
+      if (/\.docx$/i.test(f.name)) {
+        const r = await mammoth.convertToHtml({arrayBuffer: await f.arrayBuffer()}, {styleMap: ["u => u"]});
+        if (pid !== at) return;
+        $(box).value = fromDocxHtml(r.value); settingsTouched = true;
+        const hadPdf = pages.some(Boolean); pages.length = 0; show();
+        if (db && editor) { if (hadPdf) await save(); await $("bSettings").onclick(); } else say("File loaded into the " + label + " box.");
+      } else if (/\.pdf$/i.test(f.name)) {
+        say("Reading the PDF…");
+        const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise, out = [];
+        if (pdf.numPages > max) return say("That PDF has " + pdf.numPages + " pages. The most is " + max + ".");
+        for (let n = 1; n <= pdf.numPages; n++) {
+          const page = await pdf.getPage(n), size = page.getViewport({scale: 1});
+          const view = page.getViewport({scale: 2000 / Math.max(size.width, size.height)}), c = document.createElement("canvas");
+          c.width = view.width; c.height = view.height;
+          await page.render({canvasContext: c.getContext("2d"), viewport: view}).promise;
+          out.push(await shrink(c));
+        }
+        if (pid !== at) return;
+        pages.length = 0; pages.push(...out); await save();
+      } else say("Use a .docx or .pdf file.");
+    } catch { say("Could not read that file. Use a .docx or .pdf file."); }
+    finally { e.target.value = ""; }
+  };
+  return {pages, show, max, key};
 }
-async function saveDed() {
-  showDed();
-  if (!db || !editor) return;
-  try { for (let i = 0; i < MAXDED; i++) await db.doc("settings/ded" + i).set({img: dedPages[i] || ""}); say("הקדשות saved."); } catch (e) { fail(e); }
-}
-$("dedDel").onclick = () => { dedPages.length = 0; saveDed(); };
-$("dedFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    if (/\.docx$/i.test(f.name)) {
-      const r = await mammoth.convertToHtml({arrayBuffer: await f.arrayBuffer()}, {styleMap: ["u => u"]});
-      $("sDed").value = fromDocxHtml(r.value); settingsTouched = true;
-      if (db && editor) $("bSettings").onclick(); else say("File loaded into the הקדשות box.");
-    } else if (/\.pdf$/i.test(f.name)) {
-      say("Reading the PDF…");
-      const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise, pages = [];
-      if (pdf.numPages > MAXDED) return say("That PDF has " + pdf.numPages + " pages. The most is " + MAXDED + ".");
-      for (let n = 1; n <= pdf.numPages; n++) {
-        const page = await pdf.getPage(n), size = page.getViewport({scale: 1});
-        const view = page.getViewport({scale: 2000 / Math.max(size.width, size.height)}), c = document.createElement("canvas");
-        c.width = view.width; c.height = view.height;
-        await page.render({canvasContext: c.getContext("2d"), viewport: view}).promise;
-        pages.push(await shrink(c));
-      }
-      dedPages.length = 0; dedPages.push(...pages); await saveDed();
-    } else say("Use a .docx or .pdf file.");
-  } catch { say("Could not read that file. Use a .docx or .pdf file."); }
-  finally { e.target.value = ""; }
-};
+const ded = upload("ded", "sDed", 6, "הקדשות"), dvar = upload("dvar", "sDvar", 40, "דבר מלכות");
 $("bSettings").onclick = async () => {
   if (!db || !editor) return say("Only the editor can save these for everyone. Download still uses what you typed.");
-  try { const o = readSettings(); await db.doc("settings/main").set(o); settingsTouched = false; S = o; applySettings(); draw(); say("Details saved."); } catch (e) { fail(e); }
+  try {
+    const o = readSettings(), at = pid; await db.doc("settings/" + setId("main", at)).set(o);
+    if (pid === at) { settingsTouched = false; S = o; applySettings(); draw(); }
+    // the folder takes the koivetz's new name
+    if (projects.some(x => x.id === at && x.name !== o.title)) await saveProjects(projects.map(x => x.id === at ? {...x, name: o.title} : x));
+    say("Details saved.");
+  } catch (e) { fail(e); }
 };
 $("bBook").onclick = async () => {
   if (!approved.length) return say("Approve at least one he'ora first.");
-  const s = {...readSettings(), coverImg: pics.cover, backImg: pics.back, dedImgs: dedPages.filter(Boolean)}, list = [...approved].sort((a, b) => a.order - b.order);
+  const s = {...readSettings(), coverImg: pics.cover, backImg: pics.back, dedImgs: ded.pages.filter(Boolean), dvarImgs: dvar.pages.filter(Boolean)}, list = [...approved].sort((a, b) => a.order - b.order);
   const url = URL.createObjectURL(new Blob([buildBook(s, list)], {type: "text/html;charset=utf-8"}));
   if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = "koivetz.html"; a.click(); say("Downloaded koivetz.html. Open it and press Print."); }
 };
 
+const saveProjects = list => db.doc("settings/projects").set({list});
+const kvName = id => (projects.find(x => x.id === id) || {}).name || (id === "main" ? mainS.title : "");
+const kvList = () => [{id: "main"}, ...projects.filter(x => x.id !== "main")];
+function drawFolders() {
+  const box = $("folderList"); box.replaceChildren();
+  for (const {id} of kvList()) {
+    const d = el("div", "folder"), open = el("button", "open", kvName(id)); open.type = "button"; open.onclick = () => openKv(id);
+    const n = list => list.filter(h => (h.project || "main") === id).length;
+    const nd = n(allDrafts), na = n(allApproved);
+    open.append(el("span", "", nd + " טיוטות · " + na + " מאושרות"));
+    d.append(open);
+    // only an empty koivetz can be removed, so no writing is ever lost
+    if (editor && id !== "main" && loaded.drafts && loaded.approved && !nd && !na) d.append(twoTap("Remove", () => saveProjects(projects.filter(x => x.id !== id))));
+    box.append(d);
+  }
+  $("newKv").hidden = !editor || !projectsLoaded;
+}
+$("bNewKv").onclick = async () => {
+  const name = $("nName").value.trim();
+  if (!name) return say("Give the koivetz a name.");
+  if (kvList().some(x => kvName(x.id) === name)) return say("There is already a koivetz with that name.");
+  $("bNewKv").disabled = true;
+  try {
+    const id = "kv" + Date.now().toString(36);
+    await db.doc("settings/" + id + "_main").set({...DEF, title: name, place: mainS.place, paper: mainS.paper, cats: mainS.cats});
+    await saveProjects([...projects, {id, name}]);
+    $("nName").value = ""; say("Added " + name + ".");
+  } catch (e) { fail(e); }
+  $("bNewKv").disabled = false;
+};
+const loadErr = () => say("Could not load the he'oros. Check your connection and the Firestore rules.");
+function refresh() {
+  drafts = allDrafts.filter(inKv); approved = allApproved.filter(inKv);
+  if (pid) draw(); else drawFolders();
+}
+function leaveKv() {
+  unsubs.forEach(f => f()); unsubs = [];
+  pid = null; editing = null; settingsTouched = false; S = {...DEF};
+  for (const k in pics) { pics[k] = ""; showPic(k); }
+  for (const u of [ded, dvar]) { u.pages.length = 0; u.show(); }
+  for (const k in sKeys) $(k).value = S[sKeys[k]];
+  $("sCats").value = S.cats.join("\n");
+  $("drafts").replaceChildren(); $("approved").replaceChildren();
+}
+function showFolders() {
+  leaveKv(); applySettings();
+  for (const t of ["write","drafts","approved","book"]) $(t).hidden = true;
+  document.querySelector("nav").hidden = $("bBack").hidden = true;
+  $("folders").hidden = false; drawFolders();
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+}
+function openKv(id) {
+  leaveKv(); pid = id;
+  $("folders").hidden = true; document.querySelector("nav").hidden = $("bBack").hidden = false;
+  if (id === "main") S = {...mainS}; else S = {...DEF, title: kvName(id)};
+  applySettings(); loadLocal(); refresh(); show("write"); scrollTo(0, 0);
+  for (const k in pics) unsubs.push(db.doc("settings/" + setId(k)).onSnapshot(x => { if (pid !== id) return; pics[k] = (x.exists && x.data().img) || ""; showPic(k); }, loadErr));
+  for (const u of [ded, dvar]) for (let i = 0; i < u.max; i++) unsubs.push(db.doc("settings/" + setId(u.key + i)).onSnapshot(x => { if (pid !== id) return; u.pages[i] = (x.exists && x.data().img) || ""; u.show(); }, loadErr));
+  if (id !== "main") unsubs.push(db.doc("settings/" + setId("main")).onSnapshot(x => { if (pid !== id || !x.exists) return; S = {...DEF, ...renamed(x.data())}; applySettings(); draw(); }, loadErr));
+}
+$("bBack").onclick = showFolders;
+
 function start() {
-  const err = () => say("Could not load the he'oros. Check your connection and the Firestore rules.");
-  for (const k in pics) db.doc("settings/" + k).onSnapshot(x => { pics[k] = (x.exists && x.data().img) || ""; showPic(k); }, err);
-  for (let i = 0; i < MAXDED; i++) db.doc("settings/ded" + i).onSnapshot(x => { dedPages[i] = (x.exists && x.data().img) || ""; showDed(); }, err);
-  db.doc("settings/main").onSnapshot(x => { if (x.exists) { S = {...DEF, ...renamed(x.data())}; applySettings(); draw(); } }, err);
+  db.doc("settings/main").onSnapshot(x => {
+    if (x.exists) mainS = {...DEF, ...renamed(x.data())};
+    if (pid === "main") { S = {...mainS}; applySettings(); draw(); } else if (!pid) drawFolders();
+  }, loadErr);
+  db.doc("settings/projects").onSnapshot(x => { projects = (x.exists && x.data().list) || []; projectsLoaded = true; if (!pid) drawFolders(); }, loadErr);
   const sources = {drafts: editor ? db.collection("drafts") : db.collection("drafts").where("uid", "==", uid), approved: db.collection("approved")};
   for (const col in sources) sources[col].onSnapshot(q => {
     const list = q.docs.map(d => ({...renamed(d.data()), id: d.id}));
-    if (col === "drafts") drafts = list; else approved = list;
-    loaded[col] = true; draw();
-  }, err);
-  draw();
+    if (col === "drafts") allDrafts = list; else allApproved = list;
+    loaded[col] = true; refresh();
+  }, loadErr);
 }
 function boot() {
   if (!window.firebase) return say("Could not load the sign-in service. Check your internet connection.");
@@ -668,19 +812,17 @@ function boot() {
   $("fLogin").onsubmit = e => { e.preventDefault(); auth.signInWithEmailAndPassword(...creds()).catch(bad); };
   $("bSignup").onclick = () => { if ($("fLogin").reportValidity()) auth.createUserWithEmailAndPassword(...creds()).catch(bad); };
   $("bReset").onclick = () => { if ($("lEmail").reportValidity()) auth.sendPasswordResetEmail($("lEmail").value.trim()).then(() => say("If that account exists, a reset email is on its way."), bad); };
-  $("bOut").onclick = async () => { try { localStorage.removeItem("kv-form"); } catch {} await auth.signOut(); location.reload(); };
+  $("bOut").onclick = async () => { try { Object.keys(localStorage).filter(k => k === "kv-form" || k.startsWith("kv-form-")).forEach(k => localStorage.removeItem(k)); } catch {} await auth.signOut(); location.reload(); };
   auth.onAuthStateChanged(async u => {
     if (!u || uid) return;
     db = firebase.firestore();
     try { editor = (await db.doc("editors/" + u.uid).get()).exists; }
     catch { return say("Signed in, but the database did not answer. Check that the Firestore rules are published."); }
     uid = u.uid;
-    // an unsent draft left by someone else on a shared computer is not shown
-    try { const k = JSON.parse(localStorage.getItem("kv-form")); if (k && k.uid && k.uid !== uid) resetForm(); } catch {}
-    $("login").hidden = true; $("who").hidden = false; document.querySelector("nav").hidden = false;
+    $("login").hidden = true; $("who").hidden = false;
     document.querySelector('[data-tab="book"]').hidden = !editor;
     $("whoText").textContent = u.email + (editor ? " · editor" : " · your user ID: " + u.uid);
-    show(location.hash.slice(1));
+    showFolders();
     start();
   });
 }
