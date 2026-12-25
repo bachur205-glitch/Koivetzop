@@ -177,7 +177,7 @@ async function paginate(D) {
   let page, content, main, notes, bodyPages = 0, turn, firstBody = null;
   const newPage = (number) => {
     page = make("div", "page"); content = make("div", "content"); main = make("div"); notes = make("div", "notes");
-    content.append(main, notes); page.append(content, make("div", "num", number ? heb(number) : ""));
+    content.append(main, notes); page.append(content, make("div", "num", number ? (D.draft ? "טיוטה · " : "") + heb(number) : ""));
     out.append(page);
   };
   const next = () => newPage(++bodyPages);
@@ -241,7 +241,7 @@ async function paginate(D) {
   for (const h of D.list) {
     turn = next; noteNo = 0; turn();
     if (!firstBody) firstBody = page;
-    if (h.cat !== firstInCat) { main.append(frame(h.cat)); firstInCat = h.cat; }
+    if (!D.draft && h.cat !== firstInCat) { main.append(frame(h.cat)); firstInCat = h.cat; }
     main.append(make("h1", "", h.title), byline(h.author), make("div", "role", h.role));
     entries.push({cat: h.cat, title: h.title, author: h.author, page: bodyPages});
     for (const tokens of h.paras) paragraph(tokens);
@@ -259,9 +259,10 @@ async function paginate(D) {
 
   // table of contents is built last, when page numbers are known, and placed after the cover
   const tocPage = () => { newPage(0); out.insertBefore(page, firstBody); };
-  tocPage(); main.append(make("h2", "cat", "תוכן הענינים"));
+  // a drafts printout is just the he'oros: no contents page
+  if (!D.draft) { tocPage(); main.append(make("h2", "cat", "תוכן הענינים")); }
   let cat = null;
-  for (const e of entries) {
+  for (const e of D.draft ? [] : entries) {
     const rows = [];
     if (e.cat !== cat) { rows.push(make("h3", "", e.cat)); cat = e.cat; }
     const row = make("div", "entry"), left = make("span");
@@ -304,7 +305,7 @@ function buildBook(s, list) {
     : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
   const sorted = cats.flatMap(c => list.filter(x => x.cat === c)).map(x => ({cat: x.cat, title: x.title, author: x.author, role: x.role || "",
     paras: split(x.body)}));
-  const data = JSON.stringify({title: s.title, list: sorted, front, tail, dvar: dvarPages, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
+  const data = JSON.stringify({draft: !!s.draft, title: s.title, list: sorted, front, tail, dvar: dvarPages, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
   const css = `@page{size:${w} ${h};margin:0}
 *{box-sizing:border-box}
 body{margin:0;background:#777;direction:rtl;font-weight:500;font-size:${font};line-height:1.55;font-family:"Frank Ruhl Libre","David",serif;color:#000}
@@ -345,7 +346,7 @@ p.ctr.part{margin:0}
   return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(s.title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap">
 <style>${css}</style></head><body><div id="out">
-${cover}
+${s.draft ? "" : cover}
 </div><script>${paginate.toString()}
 paginate(${data});<\/script></body></html>`;
 }
@@ -602,9 +603,11 @@ function draw() {
   if (!noteTyping) {
     D.replaceChildren();
     if (!drafts.length) D.append(el("div", "empty", loaded.drafts ? "No drafts waiting. Write or upload one in the כתיבה tab." : "Drafts will show here."));
+    if (drafts.length > 1) { const r = el("div", "row"); r.style.marginBottom = "12px"; r.append(btn("Print all drafts · הדפס הכל", () => printDrafts(drafts, "טיוטות · " + S.title))); D.append(r); }
     for (const h of [...drafts].sort((a, b) => b.updated - a.updated)) {
       const [a, r] = card(h);
       if (canWrite) r.append(btn("Edit", () => edit(h, "drafts")));
+      r.append(btn("Print · הדפס", () => printDrafts([h], h.title)));
       if (editor) {
         r.append(btn("Approve ✓", () => move(h, "drafts", "approved", {note: "", order: Date.now()}), "go"));
         const note = el("input"); note.placeholder = "Note to the writer (what to fix)"; note.id = "note-" + h.id; note.value = h.note || "";
@@ -723,9 +726,17 @@ $("bSettings").onclick = async () => {
 $("bBook").onclick = async () => {
   if (!approved.length) return say("Approve at least one he'ora first.");
   const s = {...readSettings(), coverImg: pics.cover, backImg: pics.back, dedImgs: ded.pages.filter(Boolean), dvarImgs: dvar.pages.filter(Boolean)}, list = [...approved].sort((a, b) => a.order - b.order);
-  const url = URL.createObjectURL(new Blob([buildBook(s, list)], {type: "text/html;charset=utf-8"}));
-  if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = "koivetz.html"; a.click(); say("Downloaded koivetz.html. Open it and press Print."); }
+  openPrint(buildBook(s, list), "koivetz.html");
 };
+function openPrint(html, name) {
+  const url = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
+  if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = name; a.click(); say("Downloaded " + name + ". Open it and press Print."); }
+}
+// drafts print as they are: no cover, front pages or contents, and marked טיוטה
+function printDrafts(list, title) {
+  const s = {title, draft: true, paper: S.paper, cats: S.cats};
+  openPrint(buildBook(s, [...list].sort((a, b) => a.updated - b.updated)), "drafts.html");
+}
 
 const saveProjects = list => db.doc("settings/projects").set({list});
 const kvName = id => (projects.find(x => x.id === id) || {}).name || (id === "main" ? mainS.title : "");
