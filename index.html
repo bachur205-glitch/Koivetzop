@@ -139,7 +139,7 @@ body{margin:0}[hidden]{display:none!important}
     <label for="dedFile">Or upload the הקדשות as a Word (.docx) or PDF file</label><input id="dedFile" type="file" accept=".docx,.pdf">
     <div class="row" id="dedHas" hidden><span id="dedThumbs" class="row" style="margin:0"></span><button type="button" id="dedDel" class="danger">Remove PDF pages</button></div>
     <label for="sPaper">Paper size</label>
-    <select id="sPaper"><option value="letter">Letter 8.5 × 11</option><option value="half">Booklet 5.5 × 8.5</option><option value="a4">A4</option></select>
+    <select id="sPaper"><option value="letter">Letter 8.5 × 11</option><option value="booklet">Booklet · חוברת (Letter paper folded, 2 pages per side)</option><option value="half">Small pages 5.5 × 8.5 (one per sheet)</option><option value="a4">A4</option></select>
     <div class="row"><button id="bSettings">Save details</button><button class="go" id="bBook">Open koivetz to print</button></div>
     <p class="hint">You get a cover, table of contents (תוכן הענינים), page numbers and footnotes. It opens in a new tab (a computer is best). Wait for the pages to appear, then press Print. Choose "Save as PDF" to send it to a print shop.</p>
   </section>
@@ -292,13 +292,28 @@ async function paginate(D) {
     main.append(...rows);
     if (over()) { rows.forEach(x => x.remove()); tocPage(); main.append(...rows); }
   }
+  // booklet: two pages on each side of a sheet, ordered so the folded stack reads right to left
+  if (D.booklet) {
+    const pages = [...out.children], back = D.back.img || D.back.text ? pages.pop() : null;
+    // a booklet has 4 pages per sheet; blank ones go before the back page so it stays outside
+    while ((pages.length + (back ? 1 : 0)) % 4) { const blank = make("div", "page"); out.append(blank); pages.push(blank); }
+    if (back) pages.push(back);
+    const n = pages.length;
+    for (let i = 0; i < n / 2; i++) {
+      // front of a sheet: the earlier page on the left; its other side: the earlier page on the right
+      const pair = [pages[i], pages[n - 1 - i]], sheet = make("div", "sheet");
+      sheet.append(...(i % 2 ? pair.reverse() : pair)); out.append(sheet);
+    }
+  }
   const bar = make("div"); bar.id = "bar";
   const b = make("button", "", "Print / הדפס"); b.onclick = () => print(); bar.append(b);
+  if (D.booklet) bar.append(make("div", "", "Booklet: print on Letter paper, landscape, both sides, flip on SHORT edge. Keep the sheets in order, cover outside, fold in half and staple."));
   if (long.length) bar.append(make("div", "", "Check page(s) " + long.map(heb).join(", ") + ": a footnote is too long to fit."));
   document.body.append(bar);
 }
 function buildBook(s, list) {
-  const [w, h, m, font] = {letter:["8.5in","11in","0.8in","13pt"], half:["5.5in","8.5in","0.5in","11.5pt"], a4:["210mm","297mm","20mm","13pt"]}[s.paper] || ["8.5in","11in","0.8in","13pt"];
+  const [w, h, m, font] = {letter:["8.5in","11in","0.8in","13pt"], half:["5.5in","8.5in","0.5in","11.5pt"], booklet:["5.5in","8.5in","0.5in","11.5pt"], a4:["210mm","297mm","20mm","13pt"]}[s.paper] || ["8.5in","11in","0.8in","13pt"];
+  const booklet = s.paper === "booklet" && !s.draft;
   const cats = [...s.cats];
   list.forEach(x => { if (!cats.includes(x.cat)) cats.push(x.cat); });
   // split each paragraph into words and footnotes
@@ -326,8 +341,8 @@ function buildBook(s, list) {
     : `<div class="page cover"><div class="bsd">בס"ד</div><h1>${esc(s.title)}</h1><h2>${esc(s.issue)}</h2><div>${esc(s.place)}</div><div>${esc(s.date)}</div></div>`;
   const sorted = cats.flatMap(c => list.filter(x => x.cat === c)).map(x => ({cat: x.cat, title: x.title, author: x.author, role: x.role || "",
     paras: split(x.body)}));
-  const data = JSON.stringify({draft: !!s.draft, title: s.title, list: sorted, front, tail, dvar: dvarPages, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
-  const css = `@page{size:${w} ${h};margin:0}
+  const data = JSON.stringify({booklet, draft: !!s.draft, title: s.title, list: sorted, front, tail, dvar: dvarPages, pages: (s.dedImgs || []).map(art).filter(Boolean), back: {img: art(s.backImg), text: String(s.backText || "").trim()}}).replace(/</g, "\\u003c");
+  const css = `@page{size:${booklet ? "11in 8.5in" : w + " " + h};margin:0}
 *{box-sizing:border-box}
 body{margin:0;background:#777;direction:rtl;font-weight:500;font-size:${font};line-height:1.55;font-family:"Frank Ruhl Libre","David",serif;color:#000}
 .page{width:${w};height:${h};padding:${m};background:#fff;margin:12px auto;display:flex;flex-direction:column;overflow:hidden;break-after:page;position:relative}
@@ -363,7 +378,9 @@ p.ctr.part{margin:0}
 .line{min-height:1.5em}
 #bar{position:fixed;top:10px;left:10px;direction:ltr;background:#fff;padding:6px;font:15px sans-serif}
 #bar button{font-size:17px;padding:8px 18px}
-@media print{body{background:none}.page{margin:0}#bar{display:none}}`;
+.sheet{width:11in;height:8.5in;margin:12px auto;display:flex;direction:ltr;background:#fff;overflow:hidden;break-after:page}
+.sheet .page{margin:0;break-after:auto;direction:rtl;flex:none}
+@media print{body{background:none}.page,.sheet{margin:0}#bar{display:none}}`;
   return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(s.title)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&display=swap">
 <style>${css}</style></head><body><div id="out">
