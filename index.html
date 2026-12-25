@@ -172,7 +172,7 @@ async function paginate(D) {
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const heb = n => { let s = ""; while (n >= 400) { s += "ת"; n -= 400; } s += ["","ק","ר","ש"][Math.floor(n / 100)]; n %= 100;
     if (n === 15) return s + "טו"; if (n === 16) return s + "טז"; return s + ["","י","כ","ל","מ","נ","ס","ע","פ","צ"][Math.floor(n / 10)] + ["","א","ב","ג","ד","ה","ו","ז","ח","ט"][n % 10]; };
-  try { await Promise.race([Promise.all([400,700,900].map(w => document.fonts.load(w + " 16px 'Frank Ruhl Libre'", "אבג"))), new Promise(r => setTimeout(r, 6000))]); } catch {}
+  try { await Promise.race([Promise.all([400,500,700,900].map(w => document.fonts.load(w + " 16px 'Frank Ruhl Libre'", "אבג abc 0-9 .,"))), new Promise(r => setTimeout(r, 6000))]); } catch {}
   const out = document.getElementById("out"), long = [];
   let page, content, main, notes, bodyPages = 0, turn, firstBody = null;
   const newPage = (number) => {
@@ -199,10 +199,18 @@ async function paginate(D) {
   const over = () => main.offsetHeight + notes.offsetHeight > content.clientHeight + 1;
   const entries = []; let noteNo = 0;
 
+  // how much of the paragraph's width its bottom line of words covers (before it is stretched)
+  const lineFill = (p, placed) => {
+    const words = placed.filter(x => x.word).map(x => x.els[0].getBoundingClientRect()), last = words[words.length - 1];
+    const line = words.filter(r => Math.abs(r.bottom - last.bottom) < r.height / 2), box = p.getBoundingClientRect();
+    return {count: line.length, fill: (box.right - Math.min(...line.map(r => r.left))) / box.width};
+  };
+
   function paragraph(tokens, cls) {
     if (tokens[0] && tokens[0].mid) { cls = "ctr"; tokens = tokens.slice(1); }
-    let p = make("p", cls); main.append(p);
-    for (const t of tokens) {
+    let p = make("p", cls), placed = []; main.append(p);
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
       const add = () => {
         if (t.note != null) {
           const s = make("sup", "", noteNo + 1); p.append(s);
@@ -214,17 +222,30 @@ async function paginate(D) {
         if (t.glue) p.append(w); else p.append(p.firstChild ? sp : "", w);
         return [w, sp];
       };
-      let added = add();
-      if (!over()) { if (t.note != null) noteNo++; continue; }
+      const added = add();
+      if (t.note != null) noteNo++;
+      placed.push({i, els: added, word: t.note == null});
+      if (!over()) continue;
       const onlyThis = main.children.length === 1 && p.textContent === added[0].textContent;
-      if (onlyThis) { long.push(bodyPages); if (t.note != null) noteNo++; continue; }
-      added.forEach(x => x.remove());
-      // a footnote number never starts a page on its own: take its word along
-      let carry = null;
-      if (t.note != null && p.lastElementChild) { carry = p.lastElementChild; if (carry.tagName === "SUP") carry = null; else carry.remove(); }
+      if (onlyThis) { long.push(bodyPages); continue; }
+      // take back the last thing placed; it starts the next page
+      const back = () => { const x = placed.pop(); x.els.forEach(e => e.remove()); if (!x.word) noteNo--; i = x.i; };
+      back();
+      // a footnote number (or the punctuation after it) never starts a page on its own: take its word along
+      while (placed.length && (tokens[i].note != null || tokens[i].glue)) back();
+      // the page must not end in the middle of a paragraph with a line of only a few words:
+      // a long footnote can cause that, so the whole short line moves to the next page too
+      while (cls !== "ctr" && cls !== "mid" && placed.some(x => x.word)) {
+        const {count, fill} = lineFill(p, placed);
+        if (fill >= .85) break;
+        // never empty the page doing this, unless an earlier paragraph stays on it
+        if (count >= placed.filter(x => x.word).length && !(p.previousElementSibling?.tagName === "P")) break;
+        for (let n = count; n && placed.some(x => x.word);) { if (placed[placed.length - 1].word) n--; back(); }
+      }
+      while (placed.length && (tokens[i].note != null || tokens[i].glue)) back();
       if (p.textContent) p.className = cls === "ctr" ? "ctr part" : "split"; else p.remove();
-      turn(); p = make("p", cls); main.append(p); if (carry) p.append(carry);
-      add(); if (t.note != null) noteNo++;
+      turn(); p = make("p", cls); main.append(p); placed = [];
+      i--;
     }
   }
 
