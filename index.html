@@ -17,10 +17,19 @@ header{background:var(--spine);color:var(--onspine);border-bottom:4px double var
 .wrap{max-width:900px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font:900 32px/1.2 var(--serif);margin:0;text-align:center}
 header p{margin:2px 0 14px;text-align:center;opacity:.8}
-nav{display:flex;gap:2px}
-nav button{flex:1;min-width:0;background:none;border:0;border-bottom:4px solid transparent;color:inherit;font:600 14px var(--ui);padding:8px 2px;cursor:pointer;border-radius:0}
+/* tabs in a side bar on the right; a row across the top on narrow screens */
+.layout{display:flex;flex-direction:row-reverse;align-items:flex-start}
+.layout main{flex:1;min-width:0}
+nav{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);min-height:100vh;padding:12px 0;background:var(--spine);color:var(--onspine)}
+nav button{background:none;border:0;border-right:4px solid transparent;border-radius:0;color:var(--onspine);font:600 14px var(--ui);padding:12px 8px;cursor:pointer}
 nav button b{display:block;font:700 18px var(--serif)}
+nav button[aria-selected=true]{border-right-color:var(--gold);background:rgba(255,255,255,.12)}
+@media (max-width:700px){
+.layout{display:block}
+nav{width:auto;min-height:0;position:static;flex-direction:row;gap:2px;padding:0}
+nav button{flex:1;min-width:0;padding:8px 2px;border-right:0;border-bottom:4px solid transparent}
 nav button[aria-selected=true]{border-bottom-color:var(--gold)}
+}
 main{padding-block:18px 60px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 input,textarea,select{width:100%;font:17px var(--serif);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:9px 10px}
@@ -34,7 +43,6 @@ button.go{background:var(--accent);color:var(--onaccent)}
 button.danger{border-color:var(--bad);color:var(--bad)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-header nav button{color:var(--onspine)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .hint{color:var(--mute);font-size:14px;margin:6px 0}
 #status{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:1px solid var(--gold);border-radius:4px;padding:8px 12px;margin-bottom:12px}
@@ -66,14 +74,15 @@ body{margin:0}[hidden]{display:none!important}
   <h1 id="hTitle" dir="rtl">קובץ הערות</h1>
   <p id="hSub" dir="rtl">הערות וביאורים</p>
   <button type="button" id="bBack" hidden>כל הקבצים · All koivtzim</button>
+</div></header>
+
+<div class="layout">
   <nav dir="rtl" role="tablist" hidden>
     <button role="tab" data-tab="write"><b>כתיבה</b>Write</button>
     <button role="tab" data-tab="drafts"><b>טיוטות</b><span id="nD">Drafts</span></button>
     <button role="tab" data-tab="approved"><b>מאושרות</b><span id="nA">Approved</span></button>
     <button role="tab" data-tab="book"><b>קובץ</b>Print</button>
   </nav>
-</div></header>
-
 <main class="wrap">
   <div id="status" role="status" hidden></div>
 
@@ -150,6 +159,7 @@ body{margin:0}[hidden]{display:none!important}
   </section>
   <div id="who" class="hint" hidden><span id="whoText"></span><button id="bOut">Sign out</button></div>
 </main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
