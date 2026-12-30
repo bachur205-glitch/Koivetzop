@@ -13,14 +13,13 @@
 :root[data-theme="dark"]{--bg:#0f141d;--card:#171e2a;--fg:#e8ecf3;--mute:#9ba7ba;--line:#2c3647;--spine:#0a1830;--accent:#8db4ee;--onaccent:#0b1526;--bad:#f08a8d;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui)}
-header{background:var(--spine);color:var(--onspine);border-bottom:4px double var(--gold);padding-block:14px 0}
+header{position:sticky;top:0;z-index:10;background:var(--spine);color:var(--onspine);border-bottom:4px double var(--gold);padding-block:8px}
 .wrap{max-width:900px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font:900 32px/1.2 var(--serif);margin:0;text-align:center}
-header p{margin:2px 0 14px;text-align:center;opacity:.8}
+h1{font:900 26px/1.2 var(--serif);margin:0;text-align:center}
+header p{margin:0;font-size:14px;text-align:center;opacity:.8}
 /* tabs in a side bar on the right; a row across the top on narrow screens */
 .layout{display:flex;flex-direction:row-reverse;align-items:flex-start}
 .layout main{flex:1;min-width:0;margin:0 auto}
-#dPrint{width:auto;max-width:100%;display:block}
 nav{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);min-height:100vh;padding:12px 0;background:var(--spine);color:var(--onspine)}
 nav button{background:none;border:0;border-right:4px solid transparent;border-radius:0;color:var(--onspine);font:600 14px var(--ui);padding:12px 8px;cursor:pointer}
 nav button b{display:block;font:700 18px var(--serif)}
@@ -35,7 +34,7 @@ main{padding-block:18px 60px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 input,textarea,select{width:100%;font:17px var(--serif);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:9px 10px}
 textarea{min-height:320px;}
-#fBody{min-height:max(560px,75vh);font-size:20px;line-height:1.7;resize:vertical}
+#fBody{min-height:130px;font-size:20px;line-height:1.7;resize:none;overflow:hidden}
 textarea.short{min-height:140px}
 .thumb{max-height:150px;border:1px solid var(--line)}
 input[type=file]{font:14px var(--ui)}
@@ -60,7 +59,7 @@ article h3{font:700 21px/1.3 var(--serif);margin:0}
 .folder button.open{border:0;text-align:center;padding:22px 10px 16px;color:var(--fg);font:700 20px/1.35 var(--serif);flex:1;overflow-wrap:anywhere}
 .folder button.open span{display:block;font:14px var(--ui);color:var(--mute);margin-top:4px}
 .folder button.danger{margin:0 10px 10px}
-#bBack{display:block;margin:0 auto 10px;border-color:var(--gold);color:var(--onspine)}
+#bBack{display:block;margin:6px auto 0;padding:4px 12px;font-size:13px;border-color:var(--gold);color:var(--onspine)}
 .foot{border-top:1px solid var(--line);font-size:14px;margin-top:10px;padding-top:6px}
 summary{cursor:pointer;color:var(--accent);margin-top:8px;font-size:14px;font-weight:600}
 h2{font:700 22px var(--serif);border-bottom:2px solid var(--gold);margin:22px 0 10px}
@@ -82,6 +81,19 @@ button.newcard{display:flex;flex-direction:column;align-items:center;justify-con
 button.newcard b{font-size:42px;line-height:1}
 button.newcard span{font:600 13px var(--ui);color:var(--mute)}
 button.newcard:hover,.folder:hover{box-shadow:0 4px 14px rgba(10,24,48,.16)}
+nav{top:var(--head,0px);min-height:calc(100vh - var(--head,0px))}
+@media (max-width:700px){nav{min-height:0}}
+#status{top:var(--head,0px);z-index:7}
+.tools{position:sticky;top:var(--head,0px);z-index:4;background:var(--bg);margin:0;padding:8px 0;border-bottom:1px solid var(--line)}
+#spell{scroll-margin-top:calc(var(--head,0px) + 70px);margin-top:10px}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:calc(100vw - 24px)}
+dialog::backdrop{background:rgba(5,10,20,.6)}
+dialog p{margin:0}
+#preview{width:900px;height:calc(100vh - 32px);padding:0}
+#preview[open]{display:flex;flex-direction:column}
+#preview .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}
+#prevBody{flex:1;overflow:auto;background:#777;text-align:center}
+#prevBody iframe{border:0;display:block;margin:0 auto}
 </style>
 </head>
 <body>
@@ -120,6 +132,13 @@ button.newcard:hover,.folder:hover{box-shadow:0 4px 14px rgba(10,24,48,.16)}
   </section>
 
   <section id="write" hidden>
+    <div class="row tools">
+      <button class="go" id="bSave">Save draft</button>
+      <button id="bNew" type="button">Clear / new</button>
+      <button id="bPreview" type="button">Preview</button>
+      <button id="bSpell" type="button">Spell check בדיקת איות</button>
+    </div>
+    <article id="spell" hidden></article>
     <div class="fields" dir="rtl">
       <div><label for="fTitle">כותרת · Title</label><input id="fTitle" dir="rtl" maxlength="200"></div>
       <div><label for="fAuthor">שם הכותב · Author</label><input id="fAuthor" dir="rtl" maxlength="100"></div>
@@ -132,14 +151,6 @@ button.newcard:hover,.folder:hover{box-shadow:0 4px 14px rgba(10,24,48,.16)}
     <div class="row" style="margin:0 0 6px"><button id="bFoot" type="button">+ Footnote הערת שוליים</button><button id="bBold" type="button"><b>B</b> Bold</button><button id="bUnder" type="button"><u>U</u> Underline</button><button id="bCenter" type="button">Center מרכז</button></div>
     <textarea id="fBody" dir="rtl" lang="he" spellcheck="true"></textarea>
     <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**, underline is __like this__, centered is ==like this== on its own line.</p>
-    <div class="row">
-      <button class="go" id="bSave">Save draft</button>
-      <button id="bNew">Clear / new</button>
-      <button id="bPreview">Preview</button>
-      <button id="bSpell" type="button">Spell check בדיקת איות</button>
-    </div>
-    <article id="spell" hidden></article>
-    <article id="preview" hidden dir="rtl"></article>
   </section>
 
   <section id="drafts" hidden></section>
@@ -180,6 +191,16 @@ button.newcard:hover,.folder:hover{box-shadow:0 4px 14px rgba(10,24,48,.16)}
   <div id="who" class="hint" hidden><span id="whoText"></span><button id="bOut">Sign out</button></div>
 </main>
 </div>
+
+<dialog id="preview">
+  <div class="bar"><b>Preview · תצוגה מקדימה</b><button type="button" id="bClosePrev">Close</button></div>
+  <div id="prevBody"></div>
+</dialog>
+<dialog id="askPrint">
+  <p><b>Print as · הדפסה</b></p>
+  <div class="row"><button type="button" class="go" id="pPages">Regular pages · דפים רגילים</button><button type="button" class="go" id="pBooklet">Booklet · חוברת</button></div>
+  <div class="row"><button type="button" id="pCancel">Cancel</button></div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -461,6 +482,7 @@ function show(tab) {
   if (!["write","drafts","approved","book"].includes(tab)) tab = "drafts";
   for (const t of ["write","drafts","approved","book"]) $(t).hidden = t !== tab;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  grow();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => { show(b.dataset.tab); try { history.replaceState(null, "", "#" + b.dataset.tab); } catch {} });
 addEventListener("hashchange", () => show(location.hash.slice(1)));
@@ -487,9 +509,15 @@ const readSettings = () => { const o = {}; for (const k in sKeys) o[sKeys[k]] = 
 // local unsent text, so a closed tab loses nothing
 const fields = ["fTitle","fAuthor","fCat","fBody","fRole"];
 const formKey = () => pid === "main" ? "kv-form" : "kv-form-" + pid;
-const keepLocal = () => { if (!pid) return; try { localStorage.setItem(formKey(), JSON.stringify({uid, editing, v: fields.map(f => $(f).value)})); } catch {} };
+function grow() {
+  const t = $("fBody"); if (!t.offsetParent) return;
+  const y = scrollY; t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; scrollTo(scrollX, y);
+}
+addEventListener("resize", grow);
+new ResizeObserver(() => document.documentElement.style.setProperty("--head", document.querySelector("header").offsetHeight + "px")).observe(document.querySelector("header"));
+const keepLocal = () => { grow(); if (!pid) return; try { localStorage.setItem(formKey(), JSON.stringify({uid, editing, v: fields.map(f => $(f).value)})); } catch {} };
 function loadLocal() {
-  editing = null; fields.forEach(f => { if (f !== "fCat") $(f).value = ""; }); $("fFile").value = ""; $("preview").hidden = $("spell").hidden = true;
+  editing = null; fields.forEach(f => { if (f !== "fCat") $(f).value = ""; }); $("fFile").value = ""; $("spell").hidden = true;
   try {
     const k = JSON.parse(localStorage.getItem(formKey()));
     // an unsent draft left by someone else on a shared computer is not shown
@@ -500,7 +528,7 @@ function loadLocal() {
 fields.forEach(f => $(f).addEventListener("input", keepLocal));
 applySettings();
 
-function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("preview").hidden = $("spell").hidden = true; $("bSave").textContent = "Save draft"; keepLocal(); }
+function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("spell").hidden = true; $("bSave").textContent = "Save draft"; keepLocal(); }
 $("bNew").onclick = resetForm;
 
 // the input event saves the he'ora box locally, or marks the print details as changed
@@ -642,7 +670,7 @@ async function spellCheck(t, box) { box.hidden = false; box.textContent = "Loadi
     row.append(ig); box.append(row);
   }
 }
-$("bSpell").onclick = () => spellCheck($("fBody"), $("spell"));
+$("bSpell").onclick = () => { spellCheck($("fBody"), $("spell")); $("spell").scrollIntoView({block: "start"}); };
 $("pSpell").onclick = () => spellCheck($("sPsicha"), $("spellP"));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function render(h, box) {
@@ -651,7 +679,28 @@ function render(h, box) {
   box.append(t);
   if (notes.length) { const n = el("div", "foot text"); n.innerHTML = notes.map((f, i) => `<div>${i + 1}. ${f}</div>`).join(""); box.append(n); }
 }
-$("bPreview").onclick = () => { const p = $("preview"); p.replaceChildren(el("h3", "", $("fTitle").value), el("div", "meta", [$("fAuthor").value, $("fRole").value].filter(Boolean).join(" · "))); render({body: $("fBody").value}, p); p.hidden = false; };
+// the preview is the real print layout, with the same page breaks and footnotes
+$("bPreview").onclick = () => {
+  if (!$("fBody").value.trim()) return say("Write something first.");
+  const h = {title: $("fTitle").value.trim(), author: $("fAuthor").value.trim(), role: $("fRole").value.trim(), cat: $("fCat").value, body: $("fBody").value, updated: Date.now()};
+  const paper = S.paper === "booklet" ? "half" : S.paper;
+  const frame = el("iframe"), box = $("prevBody");
+  frame.title = "Preview"; box.replaceChildren(frame); $("preview").showModal(); box.scrollTop = 0;
+  const page = {letter: 816, half: 528, a4: 794}[paper] || 816;
+  frame.style.width = page + 24 + "px"; frame.style.height = "1100px";
+  frame.srcdoc = buildBook({title: S.title, draft: true, paper, cats: S.cats}, [h]);
+  const fit = () => {
+    if (!frame.isConnected || !$("preview").open) return;
+    const d = frame.contentDocument;
+    if (!d || !d.getElementById("bar")) return setTimeout(fit, 150);
+    d.getElementById("bar").hidden = true; d.getElementById("bar").style.display = "none";
+    frame.style.height = d.documentElement.scrollHeight + "px";
+    frame.style.zoom = Math.min(1, box.clientWidth / (page + 24));
+  };
+  setTimeout(fit, 150);
+};
+$("bClosePrev").onclick = () => $("preview").close();
+$("preview").addEventListener("close", () => $("prevBody").replaceChildren());
 
 const fail = e => say(e && e.code === "quota_exceeded" ? "Storage is full. Delete old he'oros." : "That did not save. You may not have permission. Your text is still here, so try again.");
 $("bSave").onclick = async () => {
@@ -709,7 +758,6 @@ function draw() {
   const restore = (a, h) => { a.dataset.id = h.id; if (open.has(h.id)) a.querySelector("details").open = true; };
   if (!noteTyping) {
     D.replaceChildren();
-    if (drafts.length) D.append(draftChoice());
     if (drafts.length > 1) { const r = el("div", "row"); r.style.marginBottom = "12px"; r.append(btn("Print all drafts · הדפס הכל", () => printDrafts(drafts, "טיוטות · " + S.title))); D.append(r); }
     const grid = el("div", "cards"); grid.dir = "rtl"; grid.append(newCard()); D.append(grid);
     if (!loaded.drafts) D.append(el("div", "hint", "Loading drafts…"));
@@ -842,22 +890,17 @@ function openPrint(html, name) {
   if (!window.open(url, "_blank")) { const a = el("a"); a.href = url; a.download = name; a.click(); say("Downloaded " + name + ". Open it and press Print."); }
 }
 // drafts print as they are: no cover, front pages or contents, and marked טיוטה.
-// Writers have no Print tab, so booklet or full pages is chosen on the Drafts tab itself.
-const draftBooklet = () => { let v; try { v = localStorage.getItem("kv-draft-print"); } catch {} return v ? v === "booklet" : S.paper === "booklet"; };
-function draftChoice() {
-  const label = el("label", "", "Print drafts as"), pick = el("select");
-  pick.id = "dPrint"; label.htmlFor = pick.id;
-  pick.append(new Option("Regular pages", "pages"), new Option("Booklet · חוברת (folded Letter paper)", "booklet"));
-  pick.value = draftBooklet() ? "booklet" : "pages";
-  pick.onchange = () => { try { localStorage.setItem("kv-draft-print", pick.value); } catch {} };
-  const box = el("div"); box.style.marginBottom = "12px"; box.append(label, pick); return box;
+// pressing print asks for regular pages or a booklet
+let toPrint = null;
+function printDrafts(list, title) { toPrint = {list, title}; $("askPrint").showModal(); }
+function printAs(booklet) {
+  $("askPrint").close();
+  const {list, title} = toPrint, paper = booklet ? "booklet" : S.paper === "a4" ? "a4" : "letter";
+  openPrint(buildBook({title, draft: true, paper, cats: S.cats}, [...list].sort((a, b) => a.updated - b.updated)), "drafts.html");
 }
-function printDrafts(list, title) {
-  const pick = $("dPrint"), booklet = pick ? pick.value === "booklet" : draftBooklet();
-  const paper = booklet ? "booklet" : S.paper === "booklet" ? "letter" : S.paper;
-  const s = {title, draft: true, paper, cats: S.cats};
-  openPrint(buildBook(s, [...list].sort((a, b) => a.updated - b.updated)), "drafts.html");
-}
+$("pPages").onclick = () => printAs(false);
+$("pBooklet").onclick = () => printAs(true);
+$("pCancel").onclick = () => $("askPrint").close();
 
 const saveProjects = list => db.doc("settings/projects").set({list});
 const kvName = id => (projects.find(x => x.id === id) || {}).name || (id === "main" ? mainS.title : "");
