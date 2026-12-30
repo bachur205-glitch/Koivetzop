@@ -13,13 +13,14 @@
 :root[data-theme="dark"]{--bg:#0f141d;--card:#171e2a;--fg:#e8ecf3;--mute:#9ba7ba;--line:#2c3647;--spine:#0a1830;--accent:#8db4ee;--onaccent:#0b1526;--bad:#f08a8d;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--ui)}
-header{background:var(--spine);color:var(--onspine);border-bottom:4px double var(--gold);padding-block:18px 0}
+header{background:var(--spine);color:var(--onspine);border-bottom:4px double var(--gold);padding-block:14px 0}
 .wrap{max-width:900px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font:900 32px/1.2 var(--serif);margin:0;text-align:center}
 header p{margin:2px 0 14px;text-align:center;opacity:.8}
 /* tabs in a side bar on the right; a row across the top on narrow screens */
 .layout{display:flex;flex-direction:row-reverse;align-items:flex-start}
-.layout main{flex:1;min-width:0}
+.layout main{flex:1;min-width:0;margin:0 auto}
+#dPrint{width:auto;max-width:100%;display:block}
 nav{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;position:sticky;top:env(safe-area-inset-top,0px);min-height:100vh;padding:12px 0;background:var(--spine);color:var(--onspine)}
 nav button{background:none;border:0;border-right:4px solid transparent;border-radius:0;color:var(--onspine);font:600 14px var(--ui);padding:12px 8px;cursor:pointer}
 nav button b{display:block;font:700 18px var(--serif)}
@@ -66,6 +67,21 @@ h2{font:700 22px var(--serif);border-bottom:2px solid var(--gold);margin:22px 0 
 .empty{color:var(--mute);text-align:center;padding:40px 10px;border:1px dashed var(--line);border-radius:4px}
 body{margin:0}[hidden]{display:none!important}
 #who{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:28px;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+.fields>div{min-width:0}
+input,select,textarea,button{border-radius:8px}
+nav button{border-radius:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:18px}
+.cards>*{min-width:0;margin:0}
+.cards article{display:flex;flex-direction:column;gap:4px;border-top:4px solid var(--gold);border-radius:10px;box-shadow:0 2px 8px rgba(10,24,48,.08)}
+.cards article:has(details[open]){grid-column:1/-1}
+.cards article .row{margin-top:auto;padding-top:8px;gap:6px}
+.cards article .row button{font-size:13px;padding:5px 10px}
+.cards article input{font-size:14px;margin-top:8px}
+button.newcard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;border:2px dashed var(--accent);border-radius:10px;font:700 20px var(--serif)}
+button.newcard b{font-size:42px;line-height:1}
+button.newcard span{font:600 13px var(--ui);color:var(--mute)}
+button.newcard:hover,.folder:hover{box-shadow:0 4px 14px rgba(10,24,48,.16)}
 </style>
 </head>
 <body>
@@ -78,8 +94,8 @@ body{margin:0}[hidden]{display:none!important}
 
 <div class="layout">
   <nav dir="rtl" role="tablist" hidden>
-    <button role="tab" data-tab="write"><b>כתיבה</b>Write</button>
     <button role="tab" data-tab="drafts"><b>טיוטות</b><span id="nD">Drafts</span></button>
+    <button role="tab" data-tab="write"><b>כתיבה</b>Write</button>
     <button role="tab" data-tab="approved"><b>מאושרות</b><span id="nA">Approved</span></button>
     <button role="tab" data-tab="book"><b>קובץ</b>Print</button>
   </nav>
@@ -104,10 +120,12 @@ body{margin:0}[hidden]{display:none!important}
   </section>
 
   <section id="write" hidden>
-    <label for="fTitle">Title · כותרת</label><input id="fTitle" dir="auto" maxlength="200">
-    <label for="fAuthor">Author · שם הכותב</label><input id="fAuthor" dir="auto" maxlength="100">
-    <label for="fRole">Position · תפקיד</label><input id="fRole" dir="auto" maxlength="100" placeholder='תלמיד בישיבה / ר"מ בישיבתנו'>
-    <label for="fCat">Section · מדור</label><select id="fCat" dir="rtl"></select>
+    <div class="fields" dir="rtl">
+      <div><label for="fTitle">כותרת · Title</label><input id="fTitle" dir="rtl" maxlength="200"></div>
+      <div><label for="fAuthor">שם הכותב · Author</label><input id="fAuthor" dir="rtl" maxlength="100"></div>
+      <div><label for="fRole">תפקיד · Position</label><input id="fRole" dir="rtl" maxlength="100" placeholder='תלמיד בישיבה / ר"מ בישיבתנו'></div>
+      <div><label for="fCat">מדור · Section</label><select id="fCat" dir="rtl"></select></div>
+    </div>
     <label for="fFile">Upload a Word (.docx) or text file (fills the box below)</label>
     <input id="fFile" type="file" accept=".docx,.txt">
     <label for="fBody">The he'ora · ההערה</label>
@@ -128,10 +146,12 @@ body{margin:0}[hidden]{display:none!important}
   <section id="approved" hidden></section>
 
   <section id="book" hidden>
-    <label for="sTitle">Name of the koivetz</label><input id="sTitle" dir="rtl">
-    <label for="sPlace">Yeshiva / shul / publisher</label><input id="sPlace" dir="rtl">
-    <label for="sIssue">Issue · גליון</label><input id="sIssue" dir="rtl" placeholder="גליון א'">
-    <label for="sDate">Date · תאריך</label><input id="sDate" dir="rtl" placeholder="י&quot;ד טבת תשפ&quot;ז">
+    <div class="fields" dir="rtl">
+      <div><label for="sTitle">שם הקובץ · Name</label><input id="sTitle" dir="rtl"></div>
+      <div><label for="sPlace">ישיבה / בית כנסת · Publisher</label><input id="sPlace" dir="rtl"></div>
+      <div><label for="sIssue">גליון · Issue</label><input id="sIssue" dir="rtl" placeholder="גליון א'"></div>
+      <div><label for="sDate">תאריך · Date</label><input id="sDate" dir="rtl" placeholder="י&quot;ד טבת תשפ&quot;ז"></div>
+    </div>
     <label for="sCats">Sections, one per line, in printing order</label><textarea id="sCats" dir="rtl" style="min-height:170px"></textarea>
     <label for="coverFile">Front cover · your own design (a picture). Without one, a cover is made from the details above.</label><input id="coverFile" type="file" accept="image/*">
     <div class="row" id="coverHas" hidden><img id="coverImg" alt="" class="thumb"><button type="button" id="coverDel" class="danger">Remove</button></div>
@@ -437,8 +457,8 @@ const setId = (name, p = pid) => p === "main" ? name : p + "_" + name;
 function say(msg) { $("status").textContent = msg; $("status").hidden = !msg; if (msg) { clearTimeout(say.t); say.t = setTimeout(() => $("status").hidden = true, 7000); } }
 function show(tab) {
   if (!uid || !pid) return;
-  if (tab === "book" && !editor) tab = "write";
-  if (!["write","drafts","approved","book"].includes(tab)) tab = "write";
+  if (tab === "book" && !editor) tab = "drafts";
+  if (!["write","drafts","approved","book"].includes(tab)) tab = "drafts";
   for (const t of ["write","drafts","approved","book"]) $(t).hidden = t !== tab;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
 }
@@ -643,8 +663,9 @@ $("bSave").onclick = async () => {
     const old = editing && (editing.col === "drafts" ? drafts : approved).find(x => x.id === editing.id);
     if (old) { const {id, ...rest} = old; await db.doc(editing.col + "/" + id).set({...rest, ...h, note: ""}); }
     else await db.collection("drafts").add({...h, ...(pid === "main" ? {} : {project: pid}), uid, note: ""});
+    const editing_col = editing && editing.col;
     say(old && editing.col === "approved" ? "Approved he'ora updated." : "Saved in טיוטות.");
-    resetForm();
+    resetForm(); show(old && editing_col === "approved" ? "approved" : "drafts"); scrollTo(0, 0);
   } catch (e) { fail(e); }
   $("bSave").disabled = false;
 };
@@ -659,6 +680,18 @@ function edit(h, col) {
 async function move(h, from, to, extra) {
   const {id, ...rest} = h;
   await db.batch().set(db.doc(to + "/" + id), {...rest, ...extra}).delete(db.doc(from + "/" + id)).commit();
+}
+// keeps unsent writing; only an unchanged saved he'ora is cleared away
+function newHeora() {
+  const old = editing && (editing.col === "drafts" ? drafts : approved).find(x => x.id === editing.id);
+  if (editing && (!old || (old.body === $("fBody").value && old.title === $("fTitle").value))) resetForm();
+  else if (editing) say("This he'ora has changes that are not saved. Save it, or press Clear / new.");
+  show("write"); scrollTo(0, 0);
+}
+function newCard() {
+  const b = el("button", "newcard"); b.type = "button"; b.onclick = newHeora;
+  b.append(el("b", "", "+"), "הערה חדשה", el("span", "", "Write a new he'ora"));
+  return b;
 }
 function card(h) {
   const a = el("article"); a.dir = "rtl";
@@ -676,9 +709,10 @@ function draw() {
   const restore = (a, h) => { a.dataset.id = h.id; if (open.has(h.id)) a.querySelector("details").open = true; };
   if (!noteTyping) {
     D.replaceChildren();
-    if (!drafts.length) D.append(el("div", "empty", loaded.drafts ? "No drafts waiting. Write or upload one in the כתיבה tab." : "Drafts will show here."));
     if (drafts.length) D.append(draftChoice());
     if (drafts.length > 1) { const r = el("div", "row"); r.style.marginBottom = "12px"; r.append(btn("Print all drafts · הדפס הכל", () => printDrafts(drafts, "טיוטות · " + S.title))); D.append(r); }
+    const grid = el("div", "cards"); grid.dir = "rtl"; grid.append(newCard()); D.append(grid);
+    if (!loaded.drafts) D.append(el("div", "hint", "Loading drafts…"));
     for (const h of [...drafts].sort((a, b) => b.updated - a.updated)) {
       const [a, r] = card(h);
       if (canWrite) r.append(btn("Edit", () => edit(h, "drafts")));
@@ -690,7 +724,7 @@ function draw() {
         a.append(note);
       }
       if (canWrite) r.append(twoTap("Delete", () => db.doc("drafts/" + h.id).delete()));
-      restore(a, h); D.append(a);
+      restore(a, h); grid.append(a);
     }
   }
   A.replaceChildren();
@@ -698,7 +732,7 @@ function draw() {
   for (const c of [...new Set([...S.cats, ...approved.map(h => h.cat)])]) {
     const items = approved.filter(h => h.cat === c).sort((a, b) => a.order - b.order);
     if (!items.length) continue;
-    const t = el("h2", "", c); t.dir = "rtl"; A.append(t);
+    const t = el("h2", "", c); t.dir = "rtl"; const grid = el("div", "cards"); grid.dir = "rtl"; A.append(t, grid);
     items.forEach((h, i) => {
       const [a, r] = card(h);
       if (editor) {
@@ -707,7 +741,7 @@ function draw() {
         if (i < items.length - 1) r.append(swap(i + 1));
         r.append(btn("Edit", () => edit(h, "approved")), btn("Back to drafts", () => move(h, "approved", "drafts", {})));
       }
-      restore(a, h); A.append(a);
+      restore(a, h); grid.append(a);
     });
   }
 }
@@ -880,7 +914,7 @@ function openKv(id) {
   leaveKv(); pid = id;
   $("folders").hidden = true; document.querySelector("nav").hidden = $("bBack").hidden = false;
   if (id === "main") S = {...mainS}; else S = {...DEF, title: kvName(id)};
-  applySettings(); loadLocal(); refresh(); show("write"); scrollTo(0, 0);
+  applySettings(); loadLocal(); refresh(); show("drafts"); scrollTo(0, 0);
   for (const k in pics) unsubs.push(db.doc("settings/" + setId(k)).onSnapshot(x => { if (pid !== id) return; pics[k] = (x.exists && x.data().img) || ""; showPic(k); }, loadErr));
   for (const u of [ded, dvar]) for (let i = 0; i < u.max; i++) unsubs.push(db.doc("settings/" + setId(u.key + i)).onSnapshot(x => { if (pid !== id) return; u.pages[i] = (x.exists && x.data().img) || ""; u.show(); }, loadErr));
   if (id !== "main") unsubs.push(db.doc("settings/" + setId("main")).onSnapshot(x => { if (pid !== id || !x.exists) return; S = {...DEF, ...renamed(x.data())}; applySettings(); draw(); }, loadErr));
