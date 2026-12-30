@@ -194,6 +194,40 @@ dialog .bar{border-bottom:1px solid var(--line)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+/* Comfortable writing workspace */
+#write{max-width:980px;margin-inline:auto}
+#write .write-details,.upload-card,.writing-card{background:rgba(255,255,255,.88);border:1px solid #e2e3f2;border-radius:20px;box-shadow:0 12px 34px rgba(35,39,91,.055)}
+.write-details{padding:20px 22px;margin:14px 0 16px}
+.write-details-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.eyebrow{display:block;color:#6b5ed0;font-size:12px;font-weight:800;letter-spacing:.08em}
+.write-details .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+.write-details label{margin-top:10px}
+.write-details input,.write-details select{min-height:48px;background:#fbfbff}
+.upload-card{display:flex;align-items:center;gap:14px;padding:14px 18px;margin:14px 0 18px}
+.upload-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#eeeaff;color:#6758d5;font-size:25px;font-weight:700}
+.upload-copy{display:flex;flex:1;flex-direction:column;gap:2px}
+.upload-copy b{font-size:15px;color:#242747}.upload-copy span{font-size:13px;color:#7b8198}
+.upload-card input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.upload-button{margin:0!important;padding:9px 15px;border:1px solid #d8d2fb;border-radius:10px;color:#5c50c5;background:#f8f7ff;cursor:pointer}
+.writing-card{overflow:hidden;margin-top:16px;border-color:#dcdcf0;box-shadow:0 15px 42px rgba(34,39,91,.08)}
+.writing-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 22px 12px}
+.writing-title{font:700 25px var(--serif);margin:2px 0 0;color:#202544}
+.writing-head .hint{margin:2px 0}
+.writing-live{display:flex;align-items:center;gap:7px;color:#6e7690;font-size:12px;white-space:nowrap}
+.writing-live i{width:8px;height:8px;border-radius:50%;background:#35b78a;box-shadow:0 0 0 4px rgba(53,183,138,.12)}
+.writing-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#f7f7fd;border-block:1px solid #ececf6}
+.tool-group{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.writing-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 11px;border:1px solid #e2e0f2;border-radius:9px;background:#fff;color:#4e4b82;font-size:13px;box-shadow:0 2px 5px rgba(30,35,80,.035)}
+.writing-toolbar button:hover{background:#f0efff;border-color:#c9c2f6}
+.writing-toolbar button b,.writing-toolbar button u{font-size:15px}
+.tool-size button{min-width:39px;font-size:16px}
+#fBody{display:block;width:100%;min-height:430px;height:min(64vh,720px);resize:vertical;overflow:auto;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff;padding:28px 30px;color:#222743;font:20px/2.05 "Frank Ruhl Libre","David",serif;letter-spacing:.01em;tab-size:4}
+#fBody:focus{outline:0!important}
+#fBody::placeholder{color:#b4b6c8}
+.writing-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#fbfbfe;border-top:1px solid #eeeef6;color:#858aa0;font-size:12px}
+.writing-help{padding:0 5px}
+@media(max-width:700px){.write-details{padding:15px}.write-details .fields{grid-template-columns:1fr}.write-details-head{display:block}.upload-card{align-items:flex-start;flex-wrap:wrap;padding:13px}.upload-copy{min-width:calc(100% - 60px)}.upload-button{margin-inline-start:56px!important}.writing-head{padding:16px 15px 10px}.writing-title{font-size:22px}.writing-toolbar{padding:9px;gap:8px}.writing-toolbar button{padding:6px 9px}#fBody{min-height:360px;height:58vh;padding:20px 16px;font-size:19px;line-height:1.95}.writing-footer{padding:9px 13px}}
+
 </style>
 </head>
 <body>
@@ -239,25 +273,34 @@ dialog .bar{border-bottom:1px solid var(--line)}
       <button id="bSpell" type="button">Spell check בדיקת איות</button>
     </div>
     <article id="spell" hidden></article>
-    <div class="fields" dir="rtl">
-      <div><label for="fTitle">כותרת · Title</label><input id="fTitle" dir="rtl" maxlength="200"></div>
-      <div><label for="fAuthor">שם הכותב · Author</label><input id="fAuthor" dir="rtl" maxlength="100"></div>
-      <div><label for="fRole">תפקיד · Position</label><input id="fRole" dir="rtl" maxlength="100" placeholder='תלמיד בישיבה / ר"מ בישיבתנו'></div>
-      <div><label for="fCat">מדור · Section</label><select id="fCat" dir="rtl"></select></div>
-    </div>
-    <label for="fFile">Upload a Word (.docx) or text file (fills the box below)</label>
-    <input id="fFile" type="file" accept=".docx,.txt">
-    <label for="fBody">The he'ora · ההערה</label>
-    <div class="editor" dir="rtl">
-      <div class="fmt">
-        <button id="bFoot" type="button" title="Footnote"><b>+ הערה</b>Footnote</button>
-        <button id="bBold" type="button" title="Bold"><b>מודגש</b>Bold</button>
-        <button id="bUnder" type="button" title="Underline"><b><u>קו תחתון</u></b>Underline</button>
-        <button id="bCenter" type="button" title="Center"><b>מרכז</b>Center</button>
+    <div class="write-details" dir="rtl">
+      <div class="write-details-head"><span class="eyebrow">פרטי ההערה</span><span class="hint">כמה פרטים לפני שמתחילים לכתוב</span></div>
+      <div class="fields">
+        <div><label for="fTitle">כותרת ההערה</label><input id="fTitle" dir="rtl" maxlength="200" placeholder="תנו להערה כותרת ברורה"></div>
+        <div><label for="fAuthor">שם הכותב</label><input id="fAuthor" dir="rtl" maxlength="100" placeholder="שם מלא"></div>
+        <div><label for="fRole">תפקיד</label><input id="fRole" dir="rtl" maxlength="100" placeholder='תלמיד בישיבה / ר"מ בישיבתנו'></div>
+        <div><label for="fCat">מדור</label><select id="fCat" dir="rtl"></select></div>
       </div>
-      <textarea id="fBody" dir="rtl" lang="he" spellcheck="true"></textarea>
     </div>
-    <p class="hint">Leave an empty line between paragraphs. Footnotes are written {{like this}}, bold is **like this**, underline is __like this__, centered is ==like this== on its own line.</p>
+    <div class="upload-card" dir="rtl">
+      <div class="upload-icon">↥</div><div class="upload-copy"><b>ממשיכים ממסמך קיים?</b><span>אפשר לטעון קובץ Word או טקסט לתוך אזור הכתיבה.</span></div>
+      <label class="upload-button" for="fFile">בחירת קובץ</label><input id="fFile" type="file" accept=".docx,.txt">
+    </div>
+    <section class="writing-card" dir="rtl">
+      <div class="writing-head"><div><span class="eyebrow">מרחב הכתיבה</span><label for="fBody" class="writing-title">ההערה שלך</label><p class="hint">כתיבה נוחה, מסודרת ומוכנה לעריכה.</p></div><span class="writing-live"><i></i> אזור כתיבה</span></div>
+      <div class="writing-toolbar" aria-label="כלי עיצוב">
+        <div class="tool-group">
+          <button id="bBold" type="button" title="הדגשה (Ctrl+B)"><b>B</b><span>מודגש</span></button>
+          <button id="bUnder" type="button" title="קו תחתון (Ctrl+U)"><u>U</u><span>קו תחתון</span></button>
+          <button id="bCenter" type="button" title="מרכוז פסקה">☷<span>מרכוז</span></button>
+          <button id="bFoot" type="button" title="הוספת הערת שוליים">¹⁺<span>הערת שוליים</span></button>
+        </div>
+        <div class="tool-group tool-size"><button id="bSmaller" type="button" title="הקטנת טקסט">א−</button><button id="bLarger" type="button" title="הגדלת טקסט">א＋</button></div>
+      </div>
+      <textarea id="fBody" dir="rtl" lang="he" spellcheck="true" placeholder="התחילו לכתוב כאן…&#10;&#10;טיפ: השאירו שורה ריקה בין פסקאות."></textarea>
+      <div class="writing-footer"><span id="writeCount">0 מילים · 0 תווים</span><span id="writeSaveState">השינויים נשמרים במכשיר</span></div>
+    </section>
+    <p class="hint writing-help">כלי העיצוב מוסיפים סימונים שהמערכת מזהה: מודגש, קו תחתון, מרכוז והערות שוליים. אפשר לסמן טקסט לפני לחיצה כדי לעצב רק אותו.</p>
   </section>
 
   <section id="drafts" hidden></section>
@@ -666,6 +709,22 @@ function center(t) {
   t.value = r.value; t.focus(); t.selectionStart = t.selectionEnd = r.at; t.scrollTop = top; changed(t);
 }
 $("bCenter").onclick = () => center($("fBody"));
+
+const writingBox = $("fBody");
+let writingFont = 20;
+function updateWritingCount(){
+  const value = writingBox.value, words = value.trim() ? value.trim().split(/\s+/).length : 0;
+  $("writeCount").textContent = words + " מילים · " + value.length + " תווים";
+}
+writingBox.addEventListener("input", updateWritingCount);
+$("bLarger").onclick = () => { writingFont = Math.min(30, writingFont + 1); writingBox.style.fontSize = writingFont + "px"; writingBox.focus(); };
+$("bSmaller").onclick = () => { writingFont = Math.max(15, writingFont - 1); writingBox.style.fontSize = writingFont + "px"; writingBox.focus(); };
+writingBox.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); $("bBold").click(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "u") { e.preventDefault(); $("bUnder").click(); }
+});
+updateWritingCount();
+
 $("pFoot").onclick = () => insert("{{", "}}", $("sPsicha"));
 $("pBold").onclick = () => insert("**", "**", $("sPsicha"));
 $("pUnder").onclick = () => insert("__", "__", $("sPsicha"));
