@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -103,6 +103,97 @@ dialog p{margin:0}
 .fmt button{padding:6px 2px;font-size:11px;line-height:1.3;background:var(--card)}
 .fmt button b{display:block;font:700 15px var(--serif)}
 @media (max-width:700px){.fmt{width:62px}.fmt button b{font-size:13px}}
+
+/* ===== Koivetzop visual refresh: preserve app markup and behavior ===== */
+:root{
+ --bg:#f4f5fb;--card:rgba(255,255,255,.94);--fg:#17213a;--mute:#66718b;
+ --line:#e1e5f0;--spine:#111a35;--onspine:#fff;--gold:#a78bfa;
+ --accent:#6254d9;--onaccent:#fff;--bad:#c04463;
+ --serif:"Frank Ruhl Libre","David",serif;--ui:"Assistant",system-ui,sans-serif;
+ color-scheme:light;
+}
+body{
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(124,105,245,.13),transparent 34rem),
+  radial-gradient(ellipse at 95% 28%,rgba(72,143,232,.10),transparent 30rem),
+  var(--bg);
+ color:var(--fg);font-family:var(--ui);min-height:100vh;
+}
+header{
+ background:linear-gradient(115deg,#111a35 0%,#25235a 55%,#493b91 100%);
+ color:#fff;border:0;border-bottom:1px solid rgba(255,255,255,.14);
+ box-shadow:0 12px 32px rgba(20,25,63,.18);padding:18px 0 16px;
+}
+header .wrap{position:relative}
+h1{font-size:clamp(27px,4vw,36px);letter-spacing:.1px}
+header p{font-size:15px;color:#d9d9f7;margin-top:4px}
+#bBack{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;margin-top:12px}
+.layout{max-width:1240px;margin:24px auto 0;padding:0 20px;gap:22px}
+.layout main{max-width:none}
+nav{
+ width:194px;min-height:calc(100vh - 150px);height:max-content;top:112px;
+ padding:12px;background:rgba(22,29,62,.96);border:1px solid rgba(255,255,255,.08);
+ border-radius:18px;box-shadow:0 14px 34px rgba(24,30,70,.16);
+}
+nav button{
+ text-align:right;border:0;border-radius:12px;padding:13px 14px;color:#dce2ff;
+ transition:background .2s,transform .2s;
+}
+nav button b{font-size:19px}
+nav button[aria-selected=true]{background:linear-gradient(100deg,rgba(127,112,255,.34),rgba(127,112,255,.12));border:1px solid rgba(182,173,255,.25);color:#fff}
+nav button:hover{background:rgba(255,255,255,.09);transform:translateX(-2px)}
+main{padding:0 0 72px}
+#status{border:1px solid #c7baff;border-radius:14px;box-shadow:0 8px 22px rgba(50,42,120,.08);padding:12px 16px}
+h2{font-size:27px;color:#252650;border:0;margin:8px 0 18px}
+h2:after{content:"";display:block;width:62px;height:4px;border-radius:9px;background:linear-gradient(90deg,#7867ed,#9b83f5);margin-top:8px}
+article,.folder,.cards article{
+ background:var(--card);border:1px solid rgba(112,119,160,.17);border-radius:18px;
+ box-shadow:0 8px 26px rgba(31,39,86,.055);backdrop-filter:blur(10px);
+}
+article{padding:20px;margin-bottom:16px}
+.cards article{border-top:3px solid #8878ed}
+.folder{border:1px solid rgba(112,119,160,.18);border-top:4px solid #8878ed;border-radius:15px;transition:transform .2s,box-shadow .2s}
+.folder:before{background:#8878ed;border-radius:7px 7px 0 0}
+.folder:hover{transform:translateY(-3px);box-shadow:0 15px 30px rgba(31,39,86,.12)}
+.folder button.open{padding:26px 14px 20px}
+button{
+ border:1px solid #d8d5f5;background:#fff;color:#5549bd;border-radius:11px;
+ padding:10px 16px;font-weight:700;transition:transform .16s,box-shadow .16s,background .16s;
+}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 14px rgba(72,64,160,.12)}
+button.go{background:linear-gradient(115deg,#6658dc,#8874ed);border-color:transparent;color:#fff;box-shadow:0 6px 15px rgba(99,83,216,.22)}
+button.danger{border-color:#f0cbd5;color:#b33b5c;background:#fff8fa}
+input,textarea,select{
+ background:#fff;border:1px solid #dfe2ef;border-radius:11px;padding:11px 13px;
+ transition:border-color .18s,box-shadow .18s;font-family:var(--ui);
+}
+input:focus,textarea:focus,select:focus{border-color:#8979ec;box-shadow:0 0 0 4px rgba(137,121,236,.13);outline:0}
+textarea{line-height:1.8}
+label{font-size:15px;color:#343858;margin-top:15px}
+.fields{gap:0 16px}
+.hint,.meta{color:#77809a}
+.tools{background:rgba(244,245,251,.92);backdrop-filter:blur(12px);border-bottom:1px solid #e4e5f1;border-radius:0 0 14px 14px;padding:10px 0}
+.tools button{border-radius:10px}
+.fmt button{border:1px solid #e3e1f4;border-radius:10px;box-shadow:0 2px 8px rgba(36,39,90,.04)}
+#who{border-top:1px solid #e1e4ef;padding-top:16px}
+.empty{border:1px dashed #c9c9e6;border-radius:16px;background:rgba(255,255,255,.55)}
+dialog{border:1px solid #e0def4;border-radius:18px;box-shadow:0 25px 80px rgba(13,18,48,.25)}
+dialog .bar{border-bottom:1px solid var(--line)}
+:focus-visible{outline:3px solid #a99bff;outline-offset:3px}
+@media(max-width:700px){
+ .layout{margin:12px auto 0;padding:0 12px}
+ nav{border-radius:14px;min-height:0;box-shadow:0 7px 20px rgba(24,30,70,.12);padding:6px}
+ nav button{font-size:12px;padding:8px 3px}
+ nav button b{font-size:15px}
+ main{padding-top:12px}
+ header{padding:14px 0}
+ article{padding:15px}
+ .tools{border-radius:12px;flex-wrap:wrap}
+ .tools button{flex:1 1 auto}
+ .fields{grid-template-columns:1fr 1fr;gap:0 10px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
 </style>
 </head>
 <body>
