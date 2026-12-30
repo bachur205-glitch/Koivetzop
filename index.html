@@ -677,11 +677,12 @@ function loadLocal() {
     if (k && (!k.uid || k.uid === uid)) { editing = k.editing; fields.forEach((f, i) => { if (f === "fCat") fillCats(renamed({cat: k.v[i]}).cat); else $(f).value = k.v[i] || ""; }); }
   } catch {}
   $("bSave").textContent = editing ? "Save changes" : "Save draft";
+  if (typeof updateWritingCount === "function") updateWritingCount();
 }
 fields.forEach(f => $(f).addEventListener("input", keepLocal));
 applySettings();
 
-function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("spell").hidden = true; $("bSave").textContent = "Save draft"; keepLocal(); }
+function resetForm() { editing = null; $("fTitle").value = $("fBody").value = $("fFile").value = ""; $("spell").hidden = true; $("bSave").textContent = "Save draft"; if (typeof updateWritingCount === "function") updateWritingCount(); keepLocal(); }
 $("bNew").onclick = resetForm;
 
 // the input event saves the he'ora box locally, or marks the print details as changed
@@ -896,7 +897,7 @@ function twoTap(label, fn) { let armed = false; return btn(label, async b => { i
 function edit(h, col) {
   if ($("fBody").value.trim() && (!editing || editing.id !== h.id)) return say("Save or clear what is in the Write tab first.");
   editing = {col, id: h.id}; $("fTitle").value = h.title; $("fAuthor").value = h.author; $("fRole").value = h.role || ""; fillCats(h.cat); $("fBody").value = h.body;
-  $("bSave").textContent = "Save changes"; keepLocal(); show("write"); scrollTo(0, 0);
+  $("bSave").textContent = "Save changes"; if (typeof updateWritingCount === "function") updateWritingCount(); keepLocal(); show("write"); scrollTo(0, 0);
 }
 async function move(h, from, to, extra) {
   const {id, ...rest} = h;
