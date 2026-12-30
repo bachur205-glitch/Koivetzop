@@ -221,7 +221,7 @@ dialog .bar{border-bottom:1px solid var(--line)}
 .writing-toolbar button:hover{background:#f0efff;border-color:#c9c2f6}
 .writing-toolbar button b,.writing-toolbar button u{font-size:15px}
 .tool-size button{min-width:39px;font-size:16px}
-#fBody{display:block;width:100%;min-height:430px;height:min(64vh,720px);resize:vertical;overflow:auto;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff;padding:28px 30px;color:#222743;font:20px/2.05 "Frank Ruhl Libre","David",serif;letter-spacing:.01em;tab-size:4}
+#fBody{display:block;width:100%;min-height:430px;height:auto;resize:none;overflow:hidden;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff;padding:28px 30px;color:#222743;font:20px/2.05 "Frank Ruhl Libre","David",serif;letter-spacing:.01em;tab-size:4}
 #fBody:focus{outline:0!important}
 #fBody::placeholder{color:#b4b6c8}
 .writing-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;background:#fbfbfe;border-top:1px solid #eeeef6;color:#858aa0;font-size:12px}
@@ -717,8 +717,11 @@ let writingFont = 20;
 function updateWritingCount(){
   const value = writingBox.value, words = value.trim() ? value.trim().split(/\s+/).length : 0;
   $("writeCount").textContent = words + " מילים · " + value.length + " תווים";
+  writingBox.style.height = "auto";
+  writingBox.style.height = Math.max(430, writingBox.scrollHeight) + "px";
 }
 writingBox.addEventListener("input", updateWritingCount);
+updateWritingCount();
 $("bLarger").onclick = () => { writingFont = Math.min(30, writingFont + 1); writingBox.style.fontSize = writingFont + "px"; writingBox.focus(); };
 $("bSmaller").onclick = () => { writingFont = Math.max(15, writingFont - 1); writingBox.style.fontSize = writingFont + "px"; writingBox.focus(); };
 writingBox.addEventListener("keydown", e => {
